@@ -18,7 +18,7 @@ const AUTOSAVE_DELAY_MS = 800;
  * every change is handed to `saveContent`; the live song from the database
  * is only used to initialize the editor.
  */
-export default function SongEditor({ song, originalKey, saveContent }) {
+export default function SongEditor({ song, originalKey, saveContent, onDraftPendingChange = () => {} }) {
   const [initialDraft] = useState(() => readLyricsDraft(song.id));
   const [sections, setSections] = useState(song.sections);
   const [mode, setMode] = useState(initialDraft !== null || song.sections.length === 0 ? EDITOR_MODES.LYRICS : EDITOR_MODES.CHORDS);
@@ -27,6 +27,8 @@ export default function SongEditor({ song, originalKey, saveContent }) {
   const [pendingConflicts, setPendingConflicts] = useState(null);
   const [reviewing, setReviewing] = useState(null);
   const savedSignature = useRef(contentSignature(song.sections));
+  // Lyrics typed in this session and not applied yet (autosave waits for a pause in typing).
+  const [draftPending, setDraftPending] = useState(false);
 
   const keyChords = useMemo(() => (isValidKey(originalKey) ? getDiatonicChords(originalKey) : []), [originalKey]);
   const songChords = useMemo(() => collectChordSymbols(sections, formatChord), [sections]);
@@ -52,6 +54,7 @@ export default function SongEditor({ song, originalKey, saveContent }) {
     }
     setPendingConflicts(null);
     setRecoveredDraft(false);
+    setDraftPending(false);
     commit(result.sections);
     clearLyricsDraft(song.id);
     return true;
@@ -66,8 +69,20 @@ export default function SongEditor({ song, originalKey, saveContent }) {
 
   function changeDraft(text) {
     setDraft(text);
+    setDraftPending(true);
     writeLyricsDraft(song.id, text);
   }
+
+  const reportDraftPending = useEffectEvent((pending) => onDraftPendingChange(pending));
+  useEffect(() => reportDraftPending(draftPending), [draftPending]);
+
+  // Leaving the editor right after typing must not leave the song without
+  // those lyrics: apply them now. Ambiguous chords keep the draft stored
+  // so the user resolves them on the next visit.
+  const flushDraft = useEffectEvent(() => {
+    if (mode === EDITOR_MODES.LYRICS && draftPending) applyDraft(draft);
+  });
+  useEffect(() => () => flushDraft(), []);
 
   function switchMode(nextMode) {
     if (nextMode === mode) return;

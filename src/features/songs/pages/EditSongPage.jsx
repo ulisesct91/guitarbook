@@ -10,7 +10,11 @@ import { useSong, useSongList } from '../hooks/useSongs.js';
 import { getCategoryOptions } from '../services/songFilters.js';
 import { VersionConflictError } from '../services/songService.js';
 
+// Lyrics typed but not applied yet: waiting for a pause in typing or for chord decisions.
+const DRAFT_STATUS = 'draft';
+
 const STATUS_LABELS = {
+  [DRAFT_STATUS]: 'Cambios sin guardar',
   [SAVE_STATUS.SAVING]: 'Guardando…',
   [SAVE_STATUS.SAVED]: 'Guardado',
   [SAVE_STATUS.ERROR]: 'Sin guardar',
@@ -29,11 +33,13 @@ function SongWorkspace({ song }) {
   const saver = useSongSaver(song);
   const { data: songs = [] } = useSongList();
   const [metadataOpen, setMetadataOpen] = useState(song.sections.length === 0);
+  const [draftPending, setDraftPending] = useState(false);
+  const status = draftPending && saver.status === SAVE_STATUS.SAVED ? DRAFT_STATUS : saver.status;
   const blocked = saver.hasExternalChange || saver.error instanceof VersionConflictError;
 
   const saveStatus = (
-    <span className={`save-status save-status--${saver.status}`} role="status">
-      {STATUS_LABELS[saver.status]}
+    <span className={`save-status save-status--${status}`} role="status">
+      {STATUS_LABELS[status]}
     </span>
   );
 
@@ -70,7 +76,7 @@ function SongWorkspace({ song }) {
         />
       </details>
 
-      <SongEditor song={song} originalKey={song.original_key} saveContent={saver.saveContent} />
+      <SongEditor song={song} originalKey={song.original_key} saveContent={saver.saveContent} onDraftPendingChange={setDraftPending} />
     </>
   );
 }

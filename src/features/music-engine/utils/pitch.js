@@ -1,4 +1,4 @@
-import { Note } from 'tonal';
+import * as Note from '@tonaljs/note';
 
 const NOTE_NAME_PATTERN = /^[A-G](?:##|#|bb|b)?$/;
 

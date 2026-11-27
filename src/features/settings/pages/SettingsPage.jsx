@@ -1,5 +1,13 @@
 import PageHeader from '../../../components/layout/PageHeader.jsx';
+import BackupSection from '../components/BackupSection.jsx';
+import TrashSection from '../components/TrashSection.jsx';
 
 export default function SettingsPage() {
-  return <PageHeader title="Ajustes" description="Las preferencias llegarán en un próximo paso." />;
+  return (
+    <>
+      <PageHeader title="Ajustes" />
+      <BackupSection />
+      <TrashSection />
+    </>
+  );
 }

@@ -1,4 +1,4 @@
-import { Key } from 'tonal';
+import * as Key from '@tonaljs/key';
 import { getPitchClass, mod12, normalizeAccidentals, assertSemitones } from '../utils/pitch.js';
 import { simplifyNote } from './enharmonics.js';
 

@@ -1,4 +1,5 @@
-import { Chord, Interval } from 'tonal';
+import * as Chord from '@tonaljs/chord';
+import * as Interval from '@tonaljs/interval';
 import { normalizeAccidentals } from '../utils/pitch.js';
 
 // Root, then the quality suffix, then an optional "/bass". The lazy suffix lets

@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie';
 import { getDatabase, SYNC_STATUS } from '../../../infrastructure/database/db.js';
 import { createId as defaultCreateId } from '../../../utils/createId.js';
-import { normalizeSongContent, normalizeSongMetadata } from './songModel.js';
+import { EDITABLE_SONG_FIELDS, normalizeSongContent, normalizeSongMetadata } from './songModel.js';
 
 export class SongNotFoundError extends Error {
   constructor(id) {
@@ -188,6 +188,32 @@ export function createSongService({
     return getSong(id);
   }
 
+  /**
+   * Writes a complete song (record plus content) as given, e.g. from a
+   * backup. Metadata and content are validated; identity, version and
+   * timestamps are kept, and the song is marked pending for sync. Runs
+   * inside the caller's transaction when there is one.
+   */
+  async function writeSongAggregate(record, sections) {
+    const metadata = normalizeSongMetadata(Object.fromEntries(EDITABLE_SONG_FIELDS.map((field) => [field, record[field]])));
+    const content = normalizeSongContent(sections, createId);
+    const song = {
+      id: record.id,
+      user_id: record.user_id ?? null,
+      ...metadata,
+      version: record.version,
+      created_at: record.created_at,
+      updated_at: record.updated_at,
+      deleted_at: record.deleted_at ?? null,
+      sync_status: SYNC_STATUS.PENDING,
+    };
+    await inWriteTransaction(async () => {
+      await db.songs.put(song);
+      await writeContent(song.id, content);
+    });
+    return song;
+  }
+
   /** Observables re-emit whenever the underlying records change, also across tabs. */
   function observeSongList(options) {
     return liveQuery(() => listSongs(options));
@@ -208,6 +234,7 @@ export function createSongService({
     setFavorite,
     deleteSong,
     restoreSong,
+    writeSongAggregate,
   };
 }
 

@@ -256,6 +256,33 @@ describe('soft deletion', () => {
   });
 });
 
+describe('writeSongAggregate', () => {
+  it('stores a complete song keeping its identity, version and timestamps', async () => {
+    const record = {
+      id: 'song-1',
+      title: 'Imported',
+      artist: null,
+      original_key: 'G',
+      category: null,
+      is_favorite: true,
+      version: 7,
+      created_at: '2025-01-01T00:00:00.000Z',
+      updated_at: '2025-02-01T00:00:00.000Z',
+      deleted_at: null,
+    };
+    await service.writeSongAggregate(record, sampleSections());
+    const stored = await service.getSong('song-1');
+    expect(stored).toMatchObject({ ...record, sync_status: SYNC_STATUS.PENDING });
+    expect(stored.sections[0].lines[0].chords.map((chord) => chord.root)).toEqual(['A', 'G']);
+  });
+
+  it('rejects invalid songs without writing anything', async () => {
+    const record = { id: 'bad', title: '', version: 1, created_at: 'x', updated_at: 'x' };
+    await expect(service.writeSongAggregate(record, [])).rejects.toThrow(SongValidationError);
+    expect(await db.songs.get('bad')).toBeUndefined();
+  });
+});
+
 describe('observing songs', () => {
   function collect(observable) {
     const values = [];

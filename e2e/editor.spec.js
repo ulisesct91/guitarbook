@@ -153,3 +153,16 @@ test('never drops chords on deleted lines without confirmation, and recovers dra
   await openChordMode(page);
   await expect(page.getByRole('button', { name: 'linea, acorde D' })).toBeVisible();
 });
+
+test('keeps lyrics typed right before leaving the editor', async ({ page }) => {
+  await page.goto('/songs/new');
+  await page.getByLabel('Título').fill('Prisa');
+  await page.getByRole('button', { name: 'Crear canción' }).click();
+  await page.getByLabel('Letra de la canción').fill('[Estrofa]\nEscrito con prisa');
+  await expect(page.locator('.save-status')).toHaveText('Cambios sin guardar');
+  // Leave before the autosave pause ends.
+  await page.getByRole('link', { name: 'Ver canción' }).click();
+  await expect(page.locator('.chord-lyrics')).toContainText('Escrito con prisa');
+  await page.reload();
+  await expect(page.locator('.chord-lyrics')).toContainText('Escrito con prisa');
+});

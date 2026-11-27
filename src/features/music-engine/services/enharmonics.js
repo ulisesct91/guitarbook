@@ -1,4 +1,4 @@
-import { Note } from 'tonal';
+import * as Note from '@tonaljs/note';
 import { getPitchClass } from '../utils/pitch.js';
 
 export const NOTATIONS = Object.freeze({

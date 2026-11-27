@@ -57,7 +57,7 @@ function SongDetail({ song }) {
       <ConfirmDialog
         open={confirmingDelete}
         title={`¿Eliminar «${song.title}»?`}
-        description="La canción dejará de aparecer en tu biblioteca."
+        description="Irá a la papelera; puedes restaurarla desde Ajustes."
         confirmLabel="Eliminar"
         destructive
         busy={deleting}

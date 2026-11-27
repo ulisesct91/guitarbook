@@ -1,0 +1,121 @@
+/* Settings */
+
+.settings-section {
+  max-width: 44rem;
+  padding: var(--space-6) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-section:first-of-type {
+  padding-top: 0;
+}
+
+.settings-section__title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.15rem;
+}
+
+.settings-section__text {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.settings-section__meta {
+  margin: 0 0 var(--space-4);
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.settings-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.trash-list {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trash-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.trash-list__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trash-list__title {
+  font-weight: 600;
+}
+
+.trash-list__meta {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* Restore dialog */
+
+.restore-summary {
+  margin: 0 0 var(--space-4);
+  padding-left: 1.2rem;
+}
+
+.restore-summary li + li {
+  margin-top: var(--space-1);
+}
+
+.restore-conflicts {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.restore-conflicts legend {
+  margin-bottom: var(--space-2);
+  font-weight: 650;
+}
+
+.restore-conflicts__titles {
+  max-height: 7rem;
+  margin: 0 0 var(--space-3);
+  padding-left: 1.2rem;
+  overflow-y: auto;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.radio-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+.radio-option input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+  accent-color: var(--color-accent);
+}
+
+.radio-option__label {
+  display: block;
+  font-weight: 550;
+}
+
+.radio-option__hint {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}

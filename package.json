@@ -14,11 +14,14 @@
   },
   "dependencies": {
     "@tombatossals/chords-db": "^0.5.1",
+    "@tonaljs/chord": "^6.7.0",
+    "@tonaljs/interval": "^5.2.0",
+    "@tonaljs/key": "^4.12.4",
+    "@tonaljs/note": "^4.14.0",
     "dexie": "^4.4.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.3",
-    "tonal": "^6.16.0"
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -30,6 +33,7 @@
     "fake-indexeddb": "^6.2.8",
     "globals": "^17.14.0",
     "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }

@@ -1,4 +1,5 @@
-import { Interval, Note } from 'tonal';
+import * as Interval from '@tonaljs/interval';
+import * as Note from '@tonaljs/note';
 import { hasMinorThird, parseChord } from './chordParser.js';
 import { formatChord } from './chordFormatter.js';
 import { NOTATIONS, simplifyNote } from './enharmonics.js';

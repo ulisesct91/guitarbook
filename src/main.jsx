@@ -7,6 +7,7 @@ import './styles/components.css';
 import './styles/editor.css';
 import './styles/practice.css';
 import './styles/chords.css';
+import './styles/settings.css';
 
 requestPersistentStorage();
 

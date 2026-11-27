@@ -1,4 +1,5 @@
-import { Interval, Note } from 'tonal';
+import * as Interval from '@tonaljs/interval';
+import * as Note from '@tonaljs/note';
 import { assertSemitones, getPitchClass, mod12 } from '../utils/pitch.js';
 import { NOTATIONS, assertNotation, simplifyNote, spellPitchClass } from './enharmonics.js';
 import { parseKey, transposeKey } from './keys.js';

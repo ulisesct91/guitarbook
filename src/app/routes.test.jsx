@@ -6,8 +6,19 @@ import { routes } from './routes.jsx';
 // Data is loaded in effects, which do not run during server rendering, so
 // data-driven pages render their loading state here. Behaviour with real data
 // is covered by the Playwright end-to-end tests.
-function renderPath(path) {
+// Lazy pages resolve during router initialization, before rendering.
+async function renderPath(path) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
+  if (!router.state.initialized) {
+    await new Promise((resolve) => {
+      const unsubscribe = router.subscribe((state) => {
+        if (state.initialized) {
+          unsubscribe();
+          resolve();
+        }
+      });
+    });
+  }
   return renderToString(<RouterProvider router={router} />);
 }
 
@@ -23,15 +34,15 @@ describe('routes', () => {
     ['/chords', '<h1>Acordes</h1>'],
     ['/settings', '<h1>Ajustes</h1>'],
     ['/does-not-exist', '<h1>Página no encontrada</h1>'],
-  ])('renders %s inside the app layout', (path, expected) => {
-    const html = renderPath(path);
+  ])('renders %s inside the app layout', async (path, expected) => {
+    const html = await renderPath(path);
     expect(html).toContain(expected);
     expect(html).toContain('class="side-nav"');
     expect(html).toContain('class="bottom-nav"');
   });
 
-  it('shows five items in the mobile navigation', () => {
-    const bottomNav = renderPath('/').split('class="bottom-nav"')[1];
+  it('shows five items in the mobile navigation', async () => {
+    const bottomNav = (await renderPath('/')).split('class="bottom-nav"')[1];
     expect(bottomNav.match(/<li>/g)).toHaveLength(5);
   });
 });
