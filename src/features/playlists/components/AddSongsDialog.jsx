@@ -6,6 +6,7 @@ import { useDebouncedValue } from '../../../hooks/useDebouncedValue.js';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import { useLyricsSearchIndex, useSongList } from '../../songs/hooks/useSongs.js';
 import { EMPTY_FILTERS, filterSongs, SEARCH_DEBOUNCE_MS } from '../../songs/services/songFilters.js';
+import { formatSongTitle } from '../../songs/utils/formatSongTitle.js';
 
 /** Picks songs from the library to append to a playlist. */
 export default function AddSongsDialog({ playlistName, existingSongIds, onAdd, onClose }) {
@@ -69,7 +70,7 @@ export default function AddSongsDialog({ playlistName, existingSongIds, onAdd, o
                     onChange={() => toggle(song.id)}
                   />
                   <span className="pick-list__text">
-                    <span className="pick-list__title">{song.title}</span>
+                    <span className="pick-list__title">{formatSongTitle(song.title)}</span>
                     <span className="pick-list__meta">{inPlaylist ? 'Ya está en la lista' : song.artist}</span>
                   </span>
                 </label>

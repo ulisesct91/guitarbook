@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { resolveTheme, useAppearanceStore } from '../store/appearanceStore.js';
 
-const THEME_COLORS = { light: '#173f35', dark: '#121a16' };
+// Browser and status bar blend with the page: ivory paper, or the night-studio green.
+const THEME_COLORS = { light: '#f6f3ea', dark: '#121814' };
 
 /** Applies the chosen theme to <html> and follows the system setting when asked to. */
 export function useAppliedTheme() {

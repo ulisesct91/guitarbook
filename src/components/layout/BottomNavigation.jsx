@@ -8,11 +8,15 @@ export default function BottomNavigation() {
       <ul className="bottom-nav__list">
         {MOBILE_ITEMS.map((item) => (
           <li key={item.to}>
-            <NavLink to={item.to} end={item.end} className="bottom-nav__link">
+            <NavLink
+              to={item.to}
+              end={item.end}
+              className={`bottom-nav__link ${item.to === '/songs/new' ? 'bottom-nav__link--add' : ''}`}
+            >
               <span className="bottom-nav__icon">
                 <Icon name={item.icon} size={22} />
               </span>
-              <span>{item.shortLabel}</span>
+              <span className="bottom-nav__label">{item.shortLabel}</span>
             </NavLink>
           </li>
         ))}

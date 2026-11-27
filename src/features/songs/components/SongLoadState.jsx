@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import Skeleton from '../../../components/ui/Skeleton.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 
@@ -7,7 +8,7 @@ import { LOAD_STATUS } from '../../../hooks/useObservable.js';
  * children (as a render function) once the song is available.
  */
 export default function SongLoadState({ result, children }) {
-  if (result.status === LOAD_STATUS.LOADING) return <StatusMessage>Cargando canción…</StatusMessage>;
+  if (result.status === LOAD_STATUS.LOADING) return <Skeleton variant="song" label="Cargando canción…" />;
   if (result.status === LOAD_STATUS.ERROR) {
     return (
       <StatusMessage variant="error" title="No se pudo cargar la canción">

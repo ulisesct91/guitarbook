@@ -8,6 +8,8 @@ export const NAVIGATION_ITEMS = [
   { to: '/songs/new', label: 'Añadir canción', shortLabel: 'Añadir', icon: 'add', end: true, mobile: true },
 ];
 
+export const ADD_SONG_ITEM = NAVIGATION_ITEMS.find((item) => item.to === '/songs/new');
+
 export const SETTINGS_ITEM = { to: '/settings', label: 'Ajustes', shortLabel: 'Ajustes', icon: 'settings', mobile: true };
 
 /** Mobile order: Inicio, Canciones, Añadir, Listas, Ajustes. */

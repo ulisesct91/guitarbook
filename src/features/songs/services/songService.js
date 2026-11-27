@@ -21,7 +21,7 @@ export class VersionConflictError extends Error {
   }
 }
 
-const titleCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+const titleCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true, ignorePunctuation: true });
 
 function byPosition(a, b) {
   return a.position - b.position;

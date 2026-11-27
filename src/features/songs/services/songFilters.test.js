@@ -4,7 +4,9 @@ import {
   filterSongs,
   getCategoryOptions,
   getKeyOptions,
+  getLibraryNeighbors,
   getRecentSongs,
+  getTitleInitial,
   hasActiveFilters,
   normalizeSearchText,
   readFiltersFromParams,
@@ -136,5 +138,34 @@ describe('lyrics search', () => {
     expect(findLyricsMatch(first, 'corazon', lyricsIndex)).toBeNull();
     expect(findLyricsMatch(third, 'zzz', lyricsIndex)).toBeNull();
     expect(findLyricsMatch(third, '', lyricsIndex)).toBeNull();
+  });
+});
+
+describe('songbook index', () => {
+  it('sorts titles ignoring leading punctuation', () => {
+    const list = [{ title: '¡Me gusta cantar!' }, { title: 'Abre tú' }, { title: '¿Quién es?' }, { title: 'Zaqueo' }];
+    expect(sortSongs(list).map((song) => song.title)).toEqual(['Abre tú', '¡Me gusta cantar!', '¿Quién es?', 'Zaqueo']);
+  });
+
+  it('gives each title its index letter', () => {
+    expect(getTitleInitial('¡Me gusta cantar!')).toBe('M');
+    expect(getTitleInitial('Ángel')).toBe('A');
+    expect(getTitleInitial('ñandú')).toBe('N');
+    expect(getTitleInitial('1 Corintios 13')).toBe('#');
+    expect(getTitleInitial('')).toBe('#');
+  });
+});
+
+describe('getLibraryNeighbors', () => {
+  const library = [{ id: 'c', title: 'Cielo' }, { id: 'a', title: '¡Aleluya!' }, { id: 'b', title: 'Bendito' }];
+
+  it('returns the songs before and after in title order', () => {
+    expect(getLibraryNeighbors(library, 'b')).toEqual({ previous: library[1], next: library[0] });
+  });
+
+  it('has no neighbour past either end, nor for unknown songs', () => {
+    expect(getLibraryNeighbors(library, 'a')).toEqual({ previous: null, next: library[2] });
+    expect(getLibraryNeighbors(library, 'c')).toEqual({ previous: library[2], next: null });
+    expect(getLibraryNeighbors(library, 'z')).toEqual({ previous: null, next: null });
   });
 });

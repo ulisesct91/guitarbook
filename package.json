@@ -13,8 +13,9 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@supabase/supabase-js": "^2.119.2",
     "@tombatossals/chords-db": "^0.5.1",
     "@tonaljs/chord": "^6.7.0",

@@ -10,10 +10,11 @@ export default function TransposeControl({ practiceKey, semitones, onTranspose, 
       </button>
       <output className="transpose-control__value" aria-live="polite" aria-label="Transposición">
         {/* Keyed so a change replays the small highlight animation. */}
+        {/* Without a known key the semitone offset is the main value. */}
         <span key={`${practiceKey}${semitones}`} className="transpose-control__key">
-          {practiceKey ?? 'Tono'}
+          {practiceKey ?? formatSemitones(semitones)}
         </span>
-        <span className="transpose-control__offset">{formatSemitones(semitones)}</span>
+        <span className="transpose-control__offset">{practiceKey ? formatSemitones(semitones) : 'semitonos'}</span>
       </output>
       <button type="button" className="icon-button" aria-label="Subir un semitono" onClick={() => onTranspose(1)}>
         <Icon name="add" />

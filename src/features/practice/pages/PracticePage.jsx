@@ -16,6 +16,7 @@ import { useSongDisplay } from '../hooks/useSongDisplay.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { recordSongOpened } from '../services/recentSongsStore.js';
 import { formatSemitones, scrollPixelsPerSecond } from '../utils/practiceSettings.js';
+import { formatSongTitle } from '../../songs/utils/formatSongTitle.js';
 
 /** Dedicated practice screen: no app navigation, lyrics first, dark by default. */
 export default function PracticePage() {
@@ -40,7 +41,7 @@ function usePracticeTheme() {
     const meta = document.querySelector('meta[name="theme-color"]');
     const previousColor = meta?.getAttribute('content');
     root.classList.add('theme-dark');
-    meta?.setAttribute('content', '#121a16');
+    meta?.setAttribute('content', '#121814');
     return () => {
       root.classList.remove('theme-dark');
       if (previousColor) meta?.setAttribute('content', previousColor);
@@ -75,7 +76,7 @@ function Practice({ song }) {
           <Icon name="back" />
         </Link>
         <div className="practice-header__title">
-          <h1>{song.title}</h1>
+          <h1>{formatSongTitle(song.title)}</h1>
           {song.artist && <p>{song.artist}</p>}
         </div>
         <p className="practice-header__keys" aria-label="Tonalidad">

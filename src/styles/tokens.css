@@ -1,18 +1,30 @@
 /*
- * GuitarBook design tokens — "Modern Acoustic".
- * Every colour, font, radius, shadow and duration used by the app comes from
- * here. Brand colours from the redesign spec are kept as-is for fills and
- * large elements; the *-text variants are darker (or lighter, in dark mode)
- * versions of the same hue that reach WCAG AA contrast for body-size text.
+ * GuitarBook design tokens — "The Modern Music Journal".
+ *
+ * Ivory paper dominates; forest green carries identity, navigation and the
+ * main actions; amber is the musical accent (chords, keys, what matters).
+ * Three voices: an editorial serif for titles and lyrics, a modern sans for
+ * the interface, and a monospace for chords, keys and other musical values.
+ *
+ * Brand colours are used as given for fills and large elements. The *-text
+ * variants are the same hues adjusted to reach WCAG AA for body-size text.
  */
 
 /* Fonts are bundled (not loaded from a CDN) so they work offline. Latin only: covers Spanish. */
 @font-face {
-  font-family: 'Manrope Variable';
+  font-family: 'Fraunces Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 800;
-  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-opsz-italic.woff2') format('woff2-variations');
 }
 
 @font-face {
@@ -23,106 +35,134 @@
   src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
 }
 
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
 :root,
 .theme-light {
-  /* Brand: forest green */
-  --color-primary: #173f35;
-  --color-primary-hover: #225548;
-  --color-primary-soft: #eaf0eb;
-  --color-on-primary: #ffffff;
+  /* Brand */
+  --color-primary: #244c38; /* forest green */
+  --color-primary-hover: #193629; /* deep forest */
+  --color-primary-deep: #193629;
+  --color-primary-soft: #e3e8dc;
+  --color-on-primary: #f6f3ea;
 
-  /* Accent: copper (musical accents, chords, favourites) */
-  --color-accent: #c4774f;
-  --color-accent-text: #a55a33;
-  --color-accent-soft: #f5eae2;
+  /* Amber: the musical accent */
+  --color-accent: #b68a4c;
+  --color-accent-text: #82602d; /* 5.2:1 on ivory */
+  --color-accent-soft: #efe5d2;
   --color-chord: var(--color-accent-text);
   --color-favorite: var(--color-accent);
 
-  /* Backgrounds: warm ivory, white surfaces, sand */
-  --color-background: #f7f5ef;
-  --color-surface: #ffffff;
-  --color-surface-secondary: #eae7de;
-  --color-surface-hover: #f2efe7;
+  /* Paper */
+  --color-background: #f6f3ea; /* ivory */
+  --color-surface: #fbf9f4; /* raised paper: inputs, sheets, menus */
+  --color-surface-secondary: #eae5d9; /* paper */
+  --color-surface-hover: #efebe1;
 
-  /* Text: charcoal and sage */
-  --color-text: #252d29;
-  --color-text-secondary: #5e6d63;
-  --color-text-muted: #66706a;
+  /* Ink */
+  --color-text: #282b27;
+  --color-lyrics: #1c1917; /* near-black, never pure black */
+  --color-text-secondary: #5d6058; /* 6.2:1 */
+  --color-text-muted: #6e7068; /* 4.9:1, the darkest step of brand "muted" */
+  --color-muted-mark: #85877f; /* brand muted: icons and marks only, never body text */
 
-  /* Borders: sand */
-  --color-border: #e5e2d9;
-  --color-border-strong: #cfcabd;
+  /* Lines: low-opacity ink rather than flat greys */
+  --color-border: rgb(40 43 39 / 0.1);
+  --color-border-strong: rgb(40 43 39 / 0.22);
+  --color-rule: rgb(40 43 39 / 0.14);
 
   /* Feedback */
-  --color-success: #2f6b50;
-  --color-danger: #b4463e;
-  --color-danger-soft: #f8e7e4;
+  --color-success: #2f6b4a;
+  --color-danger: #a8412f;
+  --color-danger-soft: #f4e3dc;
   --color-focus: var(--color-accent);
 
-  --color-backdrop: rgb(23 32 28 / 0.5);
+  --color-backdrop: rgb(25 30 26 / 0.45);
 
-  /* Shadows: barely there, used for floating elements and hover */
-  --shadow-card: 0 2px 12px rgb(37 45 41 / 0.04);
-  --shadow-hover: 0 8px 24px rgb(37 45 41 / 0.08);
-  --shadow-floating: 0 12px 32px rgb(37 45 41 / 0.16);
+  /* Elevation: barely there; only floating things cast a shadow */
+  --shadow-card: 0 1px 2px rgb(40 43 39 / 0.04), 0 2px 10px rgb(40 43 39 / 0.04);
+  --shadow-hover: 0 2px 4px rgb(40 43 39 / 0.04), 0 10px 24px rgb(40 43 39 / 0.07);
+  --shadow-floating: 0 4px 10px rgb(25 54 41 / 0.12), 0 16px 36px rgb(25 54 41 / 0.16);
+
+  /* A faint paper grain so the background is not a flat fill. */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.26 0 0 0 0 0.16 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   color-scheme: light;
 }
 
 :root[data-theme='dark'],
 .theme-dark {
-  /* Deep forest green, charcoal surfaces, warm off-white text, muted copper. */
-  --color-primary: #8fc9b0;
-  --color-primary-hover: #a6d6c1;
-  --color-primary-soft: #1f3129;
-  --color-on-primary: #0f211a;
+  /* Night studio: deep forest instead of black, warm paper-coloured ink. */
+  --color-primary: #9cc4a6;
+  --color-primary-hover: #b2d3ba;
+  --color-primary-deep: #0f1c15;
+  --color-primary-soft: #1f2f25;
+  --color-on-primary: #10201a;
 
-  --color-accent: #d38f69;
-  --color-accent-text: #e6a882;
-  --color-accent-soft: #3a2a21;
+  --color-accent: #d2a764;
+  --color-accent-text: #ddb878;
+  --color-accent-soft: #33291a;
 
-  --color-background: #121a16;
-  --color-surface: #19231e;
-  --color-surface-secondary: #223029;
-  --color-surface-hover: #1f2b25;
+  --color-background: #121814;
+  --color-surface: #19201b;
+  --color-surface-secondary: #212a23;
+  --color-surface-hover: #1e2620;
 
-  --color-text: #efebe2;
-  --color-text-secondary: #b3bfb6;
-  --color-text-muted: #9aa69d;
+  --color-text: #ece7da;
+  --color-lyrics: #f5f5f4; /* near-white, never pure white */
+  --color-text-secondary: #b4b6aa;
+  --color-text-muted: #9a9d91;
+  --color-muted-mark: #7c8076;
 
-  --color-border: #2a3832;
-  --color-border-strong: #3c4d45;
+  --color-border: rgb(236 231 218 / 0.09);
+  --color-border-strong: rgb(236 231 218 / 0.2);
+  --color-rule: rgb(236 231 218 / 0.12);
 
-  --color-success: #7cc49e;
-  --color-danger: #f08a7f;
-  --color-danger-soft: #3b2220;
+  --color-success: #8ccaa0;
+  --color-danger: #ec917d;
+  --color-danger-soft: #3a221c;
 
   --color-backdrop: rgb(0 0 0 / 0.6);
 
-  --shadow-card: 0 2px 12px rgb(0 0 0 / 0.2);
-  --shadow-hover: 0 8px 24px rgb(0 0 0 / 0.3);
-  --shadow-floating: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-hover: 0 10px 24px rgb(0 0 0 / 0.35);
+  --shadow-floating: 0 16px 36px rgb(0 0 0 / 0.5);
+
+  --paper-grain: none;
 
   color-scheme: dark;
 }
 
 :root {
-  /* Typography */
-  --font-heading: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
-  --font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Typography: three voices */
+  --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-heading: var(--font-ui);
+  --font-body: var(--font-ui);
+  --font-lyrics: var(--font-ui); /* lyrics are read at a glance while playing: crisp sans */
+  --font-chord: var(--font-mono);
 
   --text-xs: 0.8125rem; /* 13px metadata */
   --text-sm: 0.875rem; /* 14px navigation, buttons */
   --text-md: 1rem;
-  --text-lg: 1.25rem; /* 20px section headings */
+  --text-lg: 1.25rem;
   --text-xl: 1.5rem;
-  --text-title: clamp(1.75rem, 1.4rem + 1.2vw, 2.125rem); /* 28–34px page and song titles */
-  --text-lyrics: 1.25rem; /* 20px */
-  --text-chord: 1rem; /* 16px */
+  --text-title: clamp(2rem, 1.6rem + 1.6vw, 2.75rem); /* 32–44px page titles */
+  --text-song-title: clamp(2.5rem, 1.9rem + 3vw, 4rem); /* 40–64px song title */
+  --text-lyrics: 1.125rem; /* 18px, scaled by the A− / A+ preference */
+  --text-chord: 1rem;
+  --text-eyebrow: 0.75rem; /* small caps labels */
 
-  --leading-tight: 1.2;
+  --leading-tight: 1.15;
   --leading-body: 1.5;
-  --leading-lyrics: 1.7;
+  --leading-lyrics: 1.65;
 
   /* Spacing (4px base) */
   --space-1: 0.25rem;
@@ -134,17 +174,27 @@
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
+  --space-16: 4rem;
 
-  /* Radius */
+  /* Radius: small for paper things, round for controls you press */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
   --radius-xl: 22px;
   --radius-full: 999px;
 
-  /* Motion */
+  /* Controls and icons */
+  --control-sm: 2.25rem;
+  --control-md: 2.75rem;
+  --control-lg: 3.25rem;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+
+  /* Motion: short and quiet */
   --duration-fast: 150ms;
   --duration-base: 200ms;
+  --duration-slow: 250ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Layout */
@@ -159,5 +209,6 @@
   :root {
     --duration-fast: 0ms;
     --duration-base: 0ms;
+    --duration-slow: 0ms;
   }
 }

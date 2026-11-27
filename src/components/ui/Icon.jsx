@@ -1,4 +1,5 @@
 import {
+  ArrowDownUp,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -7,6 +8,7 @@ import {
   Clock,
   Ellipsis,
   Guitar,
+  Hash,
   House,
   ListMusic,
   Maximize,
@@ -23,6 +25,7 @@ import {
   SlidersHorizontal,
   Star,
   Sun,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
@@ -44,6 +47,9 @@ const ICONS = {
   forward: ChevronRight,
   up: ChevronUp,
   down: ChevronDown,
+  category: Tag,
+  musicKey: Hash,
+  sort: ArrowDownUp,
   minus: Minus,
   play: Play,
   pause: Pause,

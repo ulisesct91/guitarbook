@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
+import Skeleton from '../../../components/ui/Skeleton.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import SongFilters from '../components/SongFilters.jsx';
@@ -14,6 +15,7 @@ import {
   getCategoryOptions,
   getKeyOptions,
   readFiltersFromParams,
+  SORT_ORDERS,
   sortSongs,
   writeFiltersToParams,
 } from '../services/songFilters.js';
@@ -38,8 +40,9 @@ export default function SongsPage() {
 
   return (
     <>
-      <PageHeader title="Mis canciones" actions={newSongLink} />
-      {status === LOAD_STATUS.LOADING && <StatusMessage>Cargando canciones…</StatusMessage>}
+      {/* On mobile the bottom bar's "+" already adds songs. */}
+      <PageHeader title="Mis canciones" />
+      {status === LOAD_STATUS.LOADING && <Skeleton label="Cargando canciones…" />}
       {status === LOAD_STATUS.ERROR && (
         <StatusMessage variant="error" title="No se pudieron cargar las canciones">
           Recarga la página para intentarlo de nuevo.
@@ -82,7 +85,12 @@ function FilteredSongs({ songs, filters, onFiltersChange, onQueryChange }) {
           : `${visibleSongs.length} de ${songs.length} canciones`}
       </p>
       {visibleSongs.length > 0 ? (
-        <SongList songs={visibleSongs} label="Canciones" lyricsMatch={lyricsMatch} />
+        <SongList
+          songs={visibleSongs}
+          label="Canciones"
+          lyricsMatch={lyricsMatch}
+          groupByInitial={filters.sort === SORT_ORDERS.TITLE}
+        />
       ) : (
         <EmptyState icon="search" title="Sin resultados">
           Ninguna canción coincide con la búsqueda o los filtros.

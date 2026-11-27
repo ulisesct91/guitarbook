@@ -4,6 +4,7 @@ import PageHeader from '../../../components/layout/PageHeader.jsx';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
+import Skeleton from '../../../components/ui/Skeleton.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import AddSongsDialog from '../components/AddSongsDialog.jsx';
@@ -17,7 +18,7 @@ export default function PlaylistPage() {
   const { id } = useParams();
   const result = usePlaylist(id);
 
-  if (result.status === LOAD_STATUS.LOADING) return <StatusMessage>Cargando lista…</StatusMessage>;
+  if (result.status === LOAD_STATUS.LOADING) return <Skeleton label="Cargando lista…" rows={4} />;
   if (result.status === LOAD_STATUS.ERROR) {
     return (
       <StatusMessage variant="error" title="No se pudo cargar la lista">

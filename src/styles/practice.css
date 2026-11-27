@@ -16,9 +16,10 @@
 
 .transpose-control__key {
   color: var(--color-chord);
-  font-family: var(--font-heading);
-  font-size: var(--text-lg);
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
   animation: key-change var(--duration-base) var(--ease-out);
 }
 
@@ -28,11 +29,62 @@
   font-weight: 600;
 }
 
-.transpose-control--boxed {
-  padding: var(--space-1);
-  border-radius: var(--radius-lg);
+/* Song page: controls grouped in hairline capsules (segmented controls) */
+.control-capsule,
+.song-keybar .transpose-control,
+.song-keybar .text-size-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: var(--control-md);
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
   background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px var(--color-border);
+  box-shadow: 0 1px 2px rgb(40 43 39 / 0.04);
+}
+
+.song-keybar .transpose-control .icon-button,
+.song-keybar .text-size-control .icon-button {
+  width: 2.25rem;
+  height: 100%;
+  color: var(--color-text-secondary);
+}
+
+.song-keybar .transpose-control .icon-button:hover:not(:disabled),
+.song-keybar .text-size-control .icon-button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.song-keybar .transpose-control .icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The key sits between hairline dividers, like the middle segment */
+.song-keybar .transpose-control__value {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 4.25rem;
+  height: 100%;
+  padding: 0 var(--space-2);
+  border-right: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  align-content: center;
+  line-height: calc(var(--control-md) - 8px);
+}
+
+.song-keybar .transpose-control__key {
+  font-size: 1.05rem;
+}
+
+.song-keybar .transpose-control__offset {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
 }
 
 @keyframes key-change {
@@ -42,35 +94,287 @@
   }
 }
 
-/* Song page */
+/* Song page: a printed songbook page */
 
-.song-overview {
+.song-topbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) var(--space-6);
+}
+
+.song-topbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.song-topbar__back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-topbar__back:hover {
+  color: var(--color-text);
+}
+
+.song-topbar__actions {
+  display: flex;
+  align-items: center;
+}
+
+.song-topbar__actions .icon-button {
+  color: var(--color-text);
+}
+
+.song-hero {
   margin-bottom: var(--space-6);
 }
 
-.song-overview__actions {
+.song-hero__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.song-hero__category {
+  color: var(--color-chord);
+}
+
+.song-hero__artist {
+  color: var(--color-text-secondary);
+}
+
+.song-hero__category + .song-hero__artist::before {
+  content: '·';
+  margin-right: var(--space-3);
+  color: var(--color-border-strong);
+}
+
+.song-hero__title {
+  max-width: 16ch;
+  font-family: var(--font-display);
+  font-size: var(--text-song-title);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 48;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+/* Key line between two rules, like the tempo/key note under a hymn title */
+.song-keybar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.song-keybar .song-meta {
+  margin-right: var(--space-1);
 }
 
 .song-lyrics {
   padding: var(--space-2) 0 var(--space-8);
 }
 
-@media (max-width: 559px) {
-  .song-overview__actions {
-    width: 100%;
+/* Lyrics follow the per-song text size (shared with practice mode). */
+.song-lyrics .chord-line {
+  font-size: calc(var(--text-lyrics) * var(--lyrics-scale, 1));
+}
+
+/* A A : the same letter at two sizes, in its own capsule */
+.song-keybar .text-size-control {
+  margin-left: auto;
+}
+
+.text-size-control__button {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.text-size-control__button--large {
+  font-size: 1.1rem;
+}
+
+.song-keybar .text-size-control .icon-button + .icon-button {
+  border-left: 1px solid var(--color-border);
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+
+.song-keybar .text-size-control .icon-button:first-child {
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+}
+
+/* "Practicar" as an instrument control: a play disc set in a forest-green plate */
+.practice-fab {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + var(--space-4));
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: 0 var(--space-6) 0 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-deep);
+  color: #f6f3ea;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    var(--shadow-floating);
+  text-decoration: none;
+  animation: fab-in var(--duration-slow) var(--ease-out) both;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.practice-fab__disc {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle at 35% 30%, #e6c48d, #b68a4c 70%);
+  color: #1e1a12;
+  box-shadow:
+    inset 0 -2px 3px rgb(0 0 0 / 0.18),
+    0 0 0 3px rgb(217 178 115 / 0.18);
+  transition: box-shadow var(--duration-base) var(--ease-out);
+}
+
+/* Optical centring: a play triangle looks off-centre when centred geometrically */
+.practice-fab__disc svg {
+  margin-left: 2px;
+}
+
+.practice-fab__label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  font-size: var(--text-md);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.practice-fab__key {
+  color: #d9b273;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.practice-fab:hover {
+  color: #f6f3ea;
+  transform: translateY(-2px);
+}
+
+.practice-fab:hover .practice-fab__disc {
+  box-shadow:
+    inset 0 -2px 3px rgb(0 0 0 / 0.18),
+    0 0 0 6px rgb(217 178 115 / 0.16);
+}
+
+.practice-fab:active {
+  transform: scale(0.96);
+}
+
+.practice-fab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@keyframes fab-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+/* Turn the page: previous / next song of the songbook */
+.songbook-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  max-width: var(--reading-max-width);
+  margin: var(--space-8) 0 var(--space-12);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-rule);
+}
+
+.songbook-nav__link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.songbook-nav__link--next {
+  grid-column: 2;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.songbook-nav__direction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--text-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.songbook-nav__title {
+  overflow: hidden;
+  max-width: 100%;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-out);
+  letter-spacing: -0.01em;
+}
+
+.songbook-nav__link:hover .songbook-nav__title {
+  color: var(--color-chord);
+}
+
+@media (min-width: 768px) {
+  .song-topbar {
+    margin-bottom: var(--space-10);
   }
 
-  .song-overview__actions .button--large {
-    flex: 1;
+  .practice-fab {
+    right: var(--space-8);
+    bottom: var(--space-8);
   }
 }
 
@@ -109,8 +413,11 @@
 
 .practice-header__title h1 {
   overflow: hidden;
-  font-size: var(--text-lg);
-  font-weight: 750;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+  font-variation-settings: 'opsz' 36;
+  letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -137,9 +444,12 @@
 
 .practice-header__keys strong {
   color: var(--color-text);
-  font-family: var(--font-heading);
-  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
+
+
 
 .practice-header__keys .practice-header__current {
   color: var(--color-chord);
@@ -148,8 +458,8 @@
 .practice-page__content {
   max-width: var(--content-max-width);
   margin: 0 auto;
-  /* Room at the end so the last lines can scroll above the fixed controls. */
-  padding: var(--space-4) var(--space-4) calc(6rem + env(safe-area-inset-bottom));
+  /* Generous room at the end so the last verses scroll well clear of the floating controls. */
+  padding: var(--space-4) var(--space-4) calc(11rem + env(safe-area-inset-bottom));
 }
 
 .practice__lyrics {
@@ -157,8 +467,9 @@
 }
 
 .practice__lyrics .chord-line {
-  font-size: calc(1.375rem * var(--lyrics-scale, 1));
-  line-height: 1.45;
+  /* Inter sets wider than the old serif: slightly smaller so phone lines wrap less. */
+  font-size: calc(1.3rem * var(--lyrics-scale, 1));
+  line-height: 1.6;
   margin-bottom: calc(0.5rem * var(--lyrics-scale, 1));
 }
 
@@ -172,11 +483,11 @@
   }
 
   .practice-header__title h1 {
-    font-size: var(--text-xl);
+    font-size: 1.85rem;
   }
 
   .practice-page__content {
-    padding: var(--space-6) var(--space-8) 8rem;
+    padding: var(--space-6) var(--space-8) 12rem;
   }
 
   .practice__lyrics .chord-line {
@@ -184,40 +495,54 @@
   }
 }
 
-/* Practice toolbar: forest green, the same in light and dark */
+/* Practice toolbar: a floating forest-green capsule, the same in light and dark */
 
 .practice-toolbar {
-  --practice-bar-bg: #173f35;
-  --practice-bar-text: #f7f5ef;
-  --practice-bar-muted: #b9cbc2;
-  --practice-bar-accent: #f0b48f;
-  --practice-bar-hover: rgb(255 255 255 / 0.1);
+  --practice-bar-bg: rgb(25 54 41 / 0.94);
+  --practice-bar-text: #f6f3ea;
+  --practice-bar-muted: #b4c3b7;
+  --practice-bar-accent: #d9b273;
+  --practice-bar-hover: rgb(255 255 255 / 0.08);
+  --practice-bar-line: rgb(255 255 255 / 0.1);
 
   position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  right: var(--space-3);
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  left: var(--space-3);
   z-index: 20;
-  padding: 0 var(--space-2) env(safe-area-inset-bottom);
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--practice-bar-line);
+  border-radius: 1.75rem;
   background: var(--practice-bar-bg);
   color: var(--practice-bar-text);
-  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 10px 30px rgb(0 0 0 / 0.28),
+    0 2px 6px rgb(0 0 0 / 0.18);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
 }
 
 .practice-toolbar__bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-1);
-  max-width: var(--content-max-width);
-  min-height: 4.25rem;
-  margin: 0 auto;
+  gap: var(--space-2);
+  min-height: 4rem;
 }
 
 .practice-toolbar__group {
   display: flex;
   align-items: center;
   gap: 2px;
+}
+
+/* Hairline dividers between transpose · text size · playback */
+.practice-toolbar__group {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--practice-bar-line);
 }
 
 .practice-toolbar .icon-button {
@@ -253,13 +578,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  margin: 0 var(--space-1);
+  width: 3rem;
+  height: 3rem;
+  margin: 0 var(--space-2) 0 var(--space-1);
+  box-shadow:
+    inset 0 -2px 3px rgb(0 0 0 / 0.16),
+    0 0 0 3px rgb(217 178 115 / 0.16);
   border: 0;
   border-radius: var(--radius-full);
   background: var(--practice-bar-accent);
-  color: #2a1a10;
+  color: #1e1a12;
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease-out),
@@ -282,7 +610,7 @@
   max-width: var(--content-max-width);
   margin: 0 auto;
   padding: var(--space-5) var(--space-2) var(--space-4);
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  border-bottom: 1px solid var(--practice-bar-line);
 }
 
 .practice-options__field {
@@ -325,14 +653,35 @@
   background: var(--practice-bar-hover);
 }
 
-@media (max-width: 380px) {
+@media (max-width: 440px) {
+  .practice-toolbar {
+    right: var(--space-2);
+    left: var(--space-2);
+    padding-right: var(--space-1);
+    padding-left: var(--space-1);
+  }
+
+  .practice-toolbar__bar {
+    gap: var(--space-1);
+  }
+
+  .practice-toolbar__group {
+    gap: 0;
+    padding-left: var(--space-1);
+  }
+
   .practice-toolbar .icon-button {
-    width: 2.5rem;
+    width: 2.375rem;
+  }
+
+  .practice-toolbar .transpose-control__value {
+    min-width: 2.5rem;
   }
 
   .practice-toolbar__play {
     width: 2.875rem;
     height: 2.875rem;
+    margin: 0 2px;
   }
 }
 
@@ -361,4 +710,13 @@
   .practice-options {
     width: min(48rem, calc(100vw - 4rem));
   }
+}
+
+/* At night the deep-forest plate would vanish into the page; lift it a step. */
+:root[data-theme='dark'] .practice-fab {
+  background: #244c38;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 0 0 1px rgb(217 178 115 / 0.18),
+    var(--shadow-floating);
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import ChordDiagram from '../../chord-library/components/ChordDiagram.jsx';
@@ -7,29 +8,52 @@ import { useChordIndex } from '../../chord-library/hooks/useChordIndex.js';
 import { findVoicings } from '../../chord-library/services/chordLibrary.js';
 
 /**
- * Collapsible overview of the song's chords (as displayed, i.e. transposed)
- * with their first validated voicing. Diagrams load only when it is opened.
+ * The song's chords (as displayed, i.e. transposed) as tappable tags that
+ * open their diagram, plus an expandable grid with the first validated
+ * voicing of each. Diagrams load only when the grid is opened.
  */
 export default function SongChordsPanel({ chords }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  const gridId = useId();
   if (chords.length === 0) return null;
 
   return (
-    <details className="song-chords" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="song-chords__summary">
+    <section className="song-chords" aria-label="Acordes de la canción">
+      <button
+        type="button"
+        className="song-chords__toggle"
+        aria-expanded={open}
+        aria-controls={gridId}
+        onClick={() => setOpen((value) => !value)}
+      >
         <span>Acordes de la canción ({chords.length})</span>
-        <span className="song-chords__preview" aria-hidden="true">
-          {chords.slice(0, 8).map(({ symbol }) => (
-            <span key={symbol} className="chord-symbol">
-              {symbol}
-            </span>
-          ))}
+        <span className="song-chords__toggle-hint">
+          {open ? 'Ocultar diagramas' : 'Ver diagramas'}
+          <Icon name={open ? 'up' : 'down'} size={14} />
         </span>
-      </summary>
-      {open && <SongChordsList chords={chords} onSelect={setSelected} />}
+      </button>
+
+      {!open && (
+        <ul className="song-chords__tags">
+          {chords.map(({ symbol, chord }) => (
+            <li key={symbol}>
+              <button
+                type="button"
+                className="chord-tag"
+                aria-label={`Ver acorde ${symbol}`}
+                onClick={() => setSelected(chord)}
+              >
+                {symbol}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div id={gridId}>{open && <SongChordsList chords={chords} onSelect={setSelected} />}</div>
       {selected && <ChordDiagramDialog chord={selected} onClose={() => setSelected(null)} />}
-    </details>
+    </section>
   );
 }
 

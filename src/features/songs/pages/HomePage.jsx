@@ -2,19 +2,22 @@ import { Link } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
+import Skeleton from '../../../components/ui/Skeleton.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import PlaylistCard from '../../playlists/components/PlaylistCard.jsx';
 import { usePlaylistList } from '../../playlists/hooks/usePlaylists.js';
 import { practiceInPlaylistPath } from '../../playlists/utils/playlistNavigation.js';
 import { useAllSongPreferences } from '../../practice/hooks/useAllSongPreferences.js';
+import { useSongDisplay } from '../../practice/hooks/useSongDisplay.js';
 import { joinRecentSongs, useRecentSongsStore } from '../../practice/services/recentSongsStore.js';
 import { describeSongKeys } from '../../practice/utils/practiceSettings.js';
 import SongCard from '../components/SongCard.jsx';
 import SongKeyBadge from '../components/SongKeyBadge.jsx';
 import SongList from '../components/SongList.jsx';
-import { useSongList } from '../hooks/useSongs.js';
+import { useSong, useSongList } from '../hooks/useSongs.js';
 import { getRecentSongs } from '../services/songFilters.js';
+import { formatSongTitle } from '../utils/formatSongTitle.js';
 
 const addSongLink = (
   <Link to="/songs/new" className="button button--primary">
@@ -28,8 +31,11 @@ export default function HomePage() {
 
   return (
     <>
-      <PageHeader title="Tu espacio musical" description="Continúa practicando donde te quedaste." actions={addSongLink} />
-      {status === LOAD_STATUS.LOADING && <StatusMessage>Cargando canciones…</StatusMessage>}
+      <PageHeader
+        title="Tu espacio musical"
+        description="Continúa practicando donde te quedaste."
+      />
+      {status === LOAD_STATUS.LOADING && <Skeleton label="Cargando canciones…" />}
       {status === LOAD_STATUS.ERROR && (
         <StatusMessage variant="error" title="No se pudieron cargar las canciones">
           Recarga la página para intentarlo de nuevo.
@@ -50,8 +56,9 @@ function HomeSections({ songs }) {
   const recentEntries = useRecentSongsStore((state) => state.recent);
   const opened = joinRecentSongs(recentEntries, songs);
   const [current, ...others] = opened;
-  // Before anything was opened on this device, show the latest edited songs.
-  const recent = (opened.length > 0 ? others : getRecentSongs(songs, 6)).slice(0, 6);
+  // Until a few songs were opened on this device, fill in with the latest edited ones.
+  const playedRecently = others.length > 0;
+  const recent = (playedRecently ? others : getRecentSongs(songs.filter((song) => song.id !== current?.id), 6)).slice(0, 6);
   const favorites = songs.filter((song) => song.is_favorite);
 
   return (
@@ -62,7 +69,7 @@ function HomeSections({ songs }) {
         <section className="page-section" aria-labelledby="home-recent">
           <div className="page-section__header">
             <h2 id="home-recent" className="page-section__title">
-              {opened.length > 0 ? 'Tocadas recientemente' : 'Recientes'}
+              {playedRecently ? 'Tocadas recientemente' : 'Recientes'}
             </h2>
             <Link to="/songs" className="page-section__link">
               Ver todas ({songs.length})
@@ -105,9 +112,10 @@ function ContinueCard({ song, preferences }) {
         <span>Continuar practicando</span>
       </p>
       <h2 id="continue-title" className="continue-card__title">
-        <Link to={`/songs/${song.id}`}>{song.title}</Link>
+        <Link to={`/songs/${song.id}`}>{formatSongTitle(song.title)}</Link>
       </h2>
       {song.artist && <p className="continue-card__artist">{song.artist}</p>}
+      <ContinueChords songId={song.id} />
       <div className="continue-card__footer">
         <span className="continue-card__meta">
           <SongKeyBadge keys={describeSongKeys(song.original_key, preferences)} />
@@ -119,6 +127,34 @@ function ContinueCard({ song, preferences }) {
         </Link>
       </div>
     </section>
+  );
+}
+
+const PREVIEW_CHORD_COUNT = 6;
+
+/** The song's first chords, in the key it is practised in; nothing when it has none yet. */
+function ContinueChords({ songId }) {
+  const { data: song } = useSong(songId);
+  if (!song) return null;
+  return <ContinueChordList song={song} />;
+}
+
+function ContinueChordList({ song }) {
+  const { songChords, ready } = useSongDisplay(song);
+  if (!ready || songChords.length === 0) return null;
+  const shown = songChords.slice(0, PREVIEW_CHORD_COUNT);
+  const more = songChords.length - shown.length;
+
+  return (
+    <p className="continue-card__chords">
+      <span className="visually-hidden">Acordes: </span>
+      {shown.map(({ symbol }) => (
+        <span key={symbol} className="continue-card__chord">
+          {symbol}
+        </span>
+      ))}
+      {more > 0 && <span className="continue-card__more">+{more}</span>}
+    </p>
   );
 }
 

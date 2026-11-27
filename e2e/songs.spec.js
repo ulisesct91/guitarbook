@@ -81,8 +81,9 @@ test('marks favorites from the list and shows them on the home page', async ({ p
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
 
   // The checkbox is controlled by the URL, which the router updates asynchronously.
+  // The filter is a pill: users tap its label (the checkbox itself is visually hidden).
   const favoritesOnly = page.getByLabel('Solo favoritas');
-  await favoritesOnly.click();
+  await page.getByText('Solo favoritas').click();
   await expect(favoritesOnly).toBeChecked();
   await expect(page).toHaveURL(/favorites=1/);
   await expect(songList(page).getByRole('listitem')).toHaveCount(1);

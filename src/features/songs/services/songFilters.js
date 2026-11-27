@@ -12,7 +12,8 @@ export const EMPTY_FILTERS = Object.freeze({ query: '', category: '', key: '', f
 
 const PARAM_NAMES = { query: 'q', category: 'category', key: 'key', favoritesOnly: 'favorites', sort: 'sort' };
 
-const textCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+// ignorePunctuation: "¡Me gusta cantar!" sorts under M, not before A.
+const textCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true, ignorePunctuation: true });
 
 const COMPARATORS = {
   [SORT_ORDERS.TITLE]: (a, b) => textCollator.compare(a.title, b.title),
@@ -100,6 +101,23 @@ export function getCategoryOptions(songs) {
 
 export function getKeyOptions(songs) {
   return uniqueSorted(songs.map((song) => song.original_key));
+}
+
+/** Index letter for a title: first letter without accents, "#" for digits and symbols. */
+export function getTitleInitial(title) {
+  const first = normalizeSearchText(title).charAt(0).toUpperCase();
+  return /\p{L}/u.test(first) ? first : '#';
+}
+
+/**
+ * Previous and next song in songbook order (by title), for leafing through
+ * the library from a song page. Null at either end.
+ */
+export function getLibraryNeighbors(songs, songId) {
+  const ordered = sortSongs(songs, SORT_ORDERS.TITLE);
+  const index = ordered.findIndex((song) => song.id === songId);
+  if (index === -1) return { previous: null, next: null };
+  return { previous: ordered[index - 1] ?? null, next: ordered[index + 1] ?? null };
 }
 
 export function getRecentSongs(songs, limit = 5) {

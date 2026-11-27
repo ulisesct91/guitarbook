@@ -19,8 +19,10 @@
   flex-wrap: wrap;
   align-items: flex-end;
   margin: 0 0 var(--space-2);
+  font-family: var(--font-lyrics);
   font-size: var(--text-lyrics);
-  line-height: 1.45;
+  line-height: var(--leading-lyrics);
+  color: var(--color-lyrics);
 }
 
 .chord-seg {
@@ -31,12 +33,12 @@
 /* Chords sit right above the character they belong to; the segment width keeps the alignment. */
 .chord-seg__chord {
   min-height: 1.4em;
-  padding-right: 0.35em;
+  padding-right: 0.5em;
   color: var(--color-chord);
-  font-family: var(--font-heading);
-  font-size: 0.82em;
-  font-weight: 750;
-  letter-spacing: 0.01em;
+  font-family: var(--font-chord);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
@@ -46,8 +48,8 @@
 
 .chord-symbol {
   color: var(--color-chord);
-  font-family: var(--font-heading);
-  font-weight: 750;
+  font-family: var(--font-chord);
+  font-weight: 700;
 }
 
 /* Editor page */

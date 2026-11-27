@@ -51,7 +51,7 @@ export default function Dropdown({ label, items, icon = 'more' }) {
       <button
         ref={buttonRef}
         type="button"
-        className="icon-button icon-button--outlined"
+        className="icon-button"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}

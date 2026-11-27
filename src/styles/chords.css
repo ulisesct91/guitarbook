@@ -128,43 +128,104 @@
 
 /* Song chords overview (expandable) */
 
+/* Chords used in the song, set as a quiet line under the key bar */
 .song-chords {
   max-width: var(--reading-max-width);
-  margin-bottom: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  margin: 0 0 var(--space-8);
 }
 
-.song-chords__summary {
+.song-chords__toggle {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
-  min-height: 3.25rem;
-  padding: var(--space-2) var(--space-5);
-  font-family: var(--font-heading);
-  font-size: var(--text-sm);
-  font-weight: 700;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--control-sm);
+  margin-bottom: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   cursor: pointer;
 }
 
-.song-chords__preview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
+.song-chords__toggle-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
-.song-chords[open] .song-chords__preview {
-  display: none;
+.song-chords__toggle:hover .song-chords__toggle-hint {
+  color: var(--color-text);
+}
+
+.song-chords__toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+/* Chord tags: small amber-inked labels you can press */
+.song-chords__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chord-tag {
+  min-width: 2.75rem;
+  height: var(--control-sm);
+  padding: 0 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-accent-soft) 55%, var(--color-surface));
+  color: var(--color-chord);
+  font-family: var(--font-chord);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.chord-tag:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-1px);
+}
+
+.chord-tag:active {
+  transform: scale(0.95);
+}
+
+.chord-tag:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .song-chords__list {
   display: flex;
   gap: var(--space-2);
   margin: 0;
-  padding: 0 var(--space-4) var(--space-4);
+  padding: var(--space-2) 0 var(--space-4);
   overflow-x: auto;
   list-style: none;
 }
@@ -177,8 +238,8 @@
   min-width: 6.5rem;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-background);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
@@ -191,8 +252,9 @@
 
 .song-chords__name {
   color: var(--color-chord);
-  font-family: var(--font-heading);
-  font-weight: 800;
+  font-family: var(--font-chord);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .song-chords__missing {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
+import Skeleton from '../../../components/ui/Skeleton.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import PlaylistCard from '../components/PlaylistCard.jsx';
@@ -26,7 +27,7 @@ export default function PlaylistsPage() {
   return (
     <>
       <PageHeader title="Mis listas" description="Tus colecciones para practicar y tocar en orden." actions={newPlaylistButton} />
-      {status === LOAD_STATUS.LOADING && <StatusMessage>Cargando listas…</StatusMessage>}
+      {status === LOAD_STATUS.LOADING && <Skeleton label="Cargando listas…" rows={3} />}
       {status === LOAD_STATUS.ERROR && (
         <StatusMessage variant="error" title="No se pudieron cargar las listas">
           Recarga la página para intentarlo de nuevo.
