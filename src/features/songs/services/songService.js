@@ -1,0 +1,207 @@
+import { getDatabase, SYNC_STATUS } from '../../../infrastructure/database/db.js';
+import { createId as defaultCreateId } from '../../../utils/createId.js';
+import { normalizeSongContent, normalizeSongMetadata } from './songModel.js';
+
+export class SongNotFoundError extends Error {
+  constructor(id) {
+    super(`Song not found: ${id}`);
+    this.name = 'SongNotFoundError';
+    this.songId = id;
+  }
+}
+
+export class VersionConflictError extends Error {
+  constructor(id, expectedVersion, actualVersion) {
+    super(`Song ${id} changed: expected version ${expectedVersion}, found ${actualVersion}`);
+    this.name = 'VersionConflictError';
+    this.songId = id;
+    this.expectedVersion = expectedVersion;
+    this.actualVersion = actualVersion;
+  }
+}
+
+const titleCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+function byPosition(a, b) {
+  return a.position - b.position;
+}
+
+function groupBy(items, getKey) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = getKey(item);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  return groups;
+}
+
+/**
+ * Local-first song persistence. A song and its sections, lines and chord
+ * events form one aggregate: every change bumps the song's `version` and
+ * marks it pending so the sync layer can upload it as a unit.
+ */
+export function createSongService({
+  db = getDatabase(),
+  now = () => new Date().toISOString(),
+  createId = defaultCreateId,
+} = {}) {
+  const contentTables = [db.song_sections, db.song_lines, db.chord_events];
+
+  function toRows(songId, sections) {
+    const rows = { sections: [], lines: [], chords: [] };
+    sections.forEach((section, sectionIndex) => {
+      rows.sections.push({ id: section.id, song_id: songId, type: section.type, name: section.name, position: sectionIndex });
+      section.lines.forEach((line, lineIndex) => {
+        rows.lines.push({ id: line.id, section_id: section.id, song_id: songId, lyrics: line.lyrics, position: lineIndex });
+        line.chords.forEach((chord, chordIndex) => {
+          rows.chords.push({ ...chord, line_id: line.id, song_id: songId, position: chordIndex });
+        });
+      });
+    });
+    return rows;
+  }
+
+  async function writeContent(songId, sections) {
+    const rows = toRows(songId, sections);
+    await Promise.all(contentTables.map((table) => table.where('song_id').equals(songId).delete()));
+    await db.song_sections.bulkAdd(rows.sections);
+    await db.song_lines.bulkAdd(rows.lines);
+    await db.chord_events.bulkAdd(rows.chords);
+  }
+
+  async function readContent(songId) {
+    const [sections, lines, chords] = await Promise.all(
+      contentTables.map((table) => table.where('song_id').equals(songId).toArray()),
+    );
+
+    const chordsByLine = groupBy(chords.sort(byPosition), (chord) => chord.line_id);
+    const linesBySection = groupBy(lines.sort(byPosition), (line) => line.section_id);
+
+    return sections.sort(byPosition).map((section) => ({
+      ...section,
+      lines: (linesBySection.get(section.id) ?? []).map((line) => ({
+        ...line,
+        chords: chordsByLine.get(line.id) ?? [],
+      })),
+    }));
+  }
+
+  async function loadSongForWrite(id, expectedVersion, { allowDeleted = false } = {}) {
+    const song = await db.songs.get(id);
+    if (!song || (song.deleted_at && !allowDeleted)) throw new SongNotFoundError(id);
+    if (expectedVersion !== undefined && expectedVersion !== song.version) {
+      throw new VersionConflictError(id, expectedVersion, song.version);
+    }
+    return song;
+  }
+
+  function nextRevision(song, changes) {
+    return {
+      ...song,
+      ...changes,
+      version: song.version + 1,
+      updated_at: now(),
+      sync_status: SYNC_STATUS.PENDING,
+    };
+  }
+
+  function inWriteTransaction(callback) {
+    return db.transaction('rw', db.songs, ...contentTables, callback);
+  }
+
+  async function getSong(id, { includeDeleted = false } = {}) {
+    return db.transaction('r', db.songs, ...contentTables, async () => {
+      const song = await db.songs.get(id);
+      if (!song || (song.deleted_at && !includeDeleted)) return null;
+      return { ...song, sections: await readContent(id) };
+    });
+  }
+
+  async function listSongs({ includeDeleted = false } = {}) {
+    const songs = await db.songs.toArray();
+    return songs
+      .filter((song) => includeDeleted || !song.deleted_at)
+      .sort((a, b) => titleCollator.compare(a.title, b.title));
+  }
+
+  async function createSong(input = {}) {
+    const metadata = normalizeSongMetadata(input);
+    const sections = normalizeSongContent(input.sections ?? [], createId);
+    const timestamp = now();
+    const song = {
+      id: createId(),
+      user_id: null,
+      ...metadata,
+      version: 1,
+      created_at: timestamp,
+      updated_at: timestamp,
+      deleted_at: null,
+      sync_status: SYNC_STATUS.PENDING,
+    };
+
+    await inWriteTransaction(async () => {
+      await db.songs.add(song);
+      await writeContent(song.id, sections);
+    });
+    return getSong(song.id);
+  }
+
+  async function updateSongMetadata(id, changes, { expectedVersion } = {}) {
+    const metadata = normalizeSongMetadata(changes, { partial: true });
+    await inWriteTransaction(async () => {
+      const song = await loadSongForWrite(id, expectedVersion);
+      await db.songs.put(nextRevision(song, metadata));
+    });
+    return getSong(id);
+  }
+
+  /** Replaces all sections, lines and chord events of a song atomically. */
+  async function saveSongContent(id, sections, { expectedVersion } = {}) {
+    const normalized = normalizeSongContent(sections, createId);
+    await inWriteTransaction(async () => {
+      const song = await loadSongForWrite(id, expectedVersion);
+      await writeContent(id, normalized);
+      await db.songs.put(nextRevision(song, {}));
+    });
+    return getSong(id);
+  }
+
+  function setFavorite(id, isFavorite, options) {
+    return updateSongMetadata(id, { is_favorite: isFavorite }, options);
+  }
+
+  /** Soft delete: the song and its content stay stored and can be restored. */
+  async function deleteSong(id, { expectedVersion } = {}) {
+    await inWriteTransaction(async () => {
+      const song = await loadSongForWrite(id, expectedVersion);
+      await db.songs.put(nextRevision(song, { deleted_at: now() }));
+    });
+  }
+
+  async function restoreSong(id) {
+    await inWriteTransaction(async () => {
+      const song = await loadSongForWrite(id, undefined, { allowDeleted: true });
+      if (song.deleted_at) await db.songs.put(nextRevision(song, { deleted_at: null }));
+    });
+    return getSong(id);
+  }
+
+  return {
+    getSong,
+    listSongs,
+    createSong,
+    updateSongMetadata,
+    saveSongContent,
+    setFavorite,
+    deleteSong,
+    restoreSong,
+  };
+}
+
+let defaultSongService = null;
+
+export function getSongService() {
+  defaultSongService ??= createSongService();
+  return defaultSongService;
+}

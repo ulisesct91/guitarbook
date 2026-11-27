@@ -1,7 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app/App.jsx';
+import { requestPersistentStorage } from './infrastructure/database/storagePersistence.js';
 import './styles/global.css';
+
+requestPersistentStorage();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
