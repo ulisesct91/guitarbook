@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeSongKeys,
   FONT_SIZE,
   formatSemitones,
   getPracticeKey,
@@ -40,5 +41,19 @@ describe('practice settings', () => {
 
   it('normalizes transposition into one octave', () => {
     expect(normalizePreferenceChanges({ transpose_semitones: 11 })).toEqual({ transpose_semitones: -1 });
+  });
+});
+
+describe('describeSongKeys', () => {
+  it('shows only the original key when not transposed', () => {
+    expect(describeSongKeys('G')).toEqual({ original: 'G', current: null });
+  });
+
+  it('adds the practice key when transposed', () => {
+    expect(describeSongKeys('Em', { transpose_semitones: 2, notation: 'auto' })).toEqual({ original: 'Em', current: 'F#m' });
+  });
+
+  it('has no keys for songs without a valid key', () => {
+    expect(describeSongKeys('', { transpose_semitones: 3, notation: 'auto' })).toEqual({ original: null, current: null });
   });
 });

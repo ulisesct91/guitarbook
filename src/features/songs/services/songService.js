@@ -274,6 +274,21 @@ export function createSongService({
     });
   }
 
+  /** Lyrics of every song as ordered lines, keyed by song id; for searching. */
+  async function listSongLyrics() {
+    return db.transaction('r', db.song_sections, db.song_lines, async () => {
+      const [sections, lines] = await Promise.all([db.song_sections.toArray(), db.song_lines.toArray()]);
+      const linesBySection = groupBy(lines.sort(byPosition), (line) => line.section_id);
+      const lyricsBySong = new Map();
+      for (const section of sections.sort(byPosition)) {
+        const songLines = lyricsBySong.get(section.song_id) ?? [];
+        for (const line of linesBySection.get(section.id) ?? []) if (line.lyrics) songLines.push(line.lyrics);
+        lyricsBySong.set(section.song_id, songLines);
+      }
+      return lyricsBySong;
+    });
+  }
+
   /** Observables re-emit whenever the underlying records change, also across tabs. */
   function observeSongList(options) {
     return liveQuery(() => listSongs(options));
@@ -283,11 +298,17 @@ export function createSongService({
     return liveQuery(() => getSong(id, options));
   }
 
+  function observeSongLyrics() {
+    return liveQuery(listSongLyrics);
+  }
+
   return {
     getSong,
     listSongs,
     observeSong,
     observeSongList,
+    listSongLyrics,
+    observeSongLyrics,
     createSong,
     updateSongMetadata,
     saveSongContent,

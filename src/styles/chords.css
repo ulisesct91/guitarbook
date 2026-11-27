@@ -19,7 +19,7 @@
 }
 
 .chord-diagram__line {
-  stroke: var(--color-text-muted);
+  stroke: var(--color-border-strong);
   stroke-width: 1;
 }
 
@@ -28,9 +28,10 @@
 }
 
 .chord-diagram__base-fret {
-  fill: var(--color-text-muted);
+  fill: var(--color-text-secondary);
+  font-family: var(--font-heading);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .chord-diagram__muted {
@@ -46,11 +47,11 @@
 }
 
 .chord-diagram__dot {
-  fill: var(--color-accent);
+  fill: var(--color-primary);
 }
 
 .chord-diagram__finger {
-  fill: var(--color-on-accent);
+  fill: var(--color-on-primary);
   font-size: 9px;
   font-weight: 700;
 }
@@ -59,13 +60,13 @@
 
 .chord-voicings__note {
   margin: 0 0 var(--space-3);
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
 }
 
 .chord-voicings__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: var(--space-4);
   margin: 0;
   padding: 0;
@@ -77,15 +78,15 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-4) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
 .chord-voicings__caption {
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
   text-align: center;
 }
 
@@ -113,7 +114,7 @@
 .chord-button {
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -125,24 +126,45 @@
   text-underline-offset: 3px;
 }
 
-/* Song chords overview in practice mode */
+/* Song chords overview (expandable) */
 
 .song-chords {
-  margin-bottom: var(--space-4);
+  max-width: var(--reading-max-width);
+  margin-bottom: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .song-chords__summary {
-  width: fit-content;
-  padding: var(--space-2) 0;
-  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-5);
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: 700;
   cursor: pointer;
+}
+
+.song-chords__preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.song-chords[open] .song-chords__preview {
+  display: none;
 }
 
 .song-chords__list {
   display: flex;
   gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  padding: 0 0 var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
   overflow-x: auto;
   list-style: none;
 }
@@ -155,20 +177,22 @@
   min-width: 6.5rem;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .song-chords__item:hover {
-  border-color: var(--color-text-muted);
+  border-color: var(--color-accent);
 }
 
 .song-chords__name {
   color: var(--color-chord);
-  font-weight: 700;
+  font-family: var(--font-heading);
+  font-weight: 800;
 }
 
 .song-chords__missing {
@@ -176,7 +200,7 @@
   align-items: center;
   min-height: 5rem;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 /* Chord library page */
@@ -194,7 +218,7 @@
 }
 
 .chord-search .button {
-  margin-top: 1.6rem;
+  margin-top: 1.9rem;
 }
 
 .chip-group {
@@ -205,9 +229,10 @@
 }
 
 .chord-page__title {
-  margin: var(--space-6) 0 var(--space-3);
+  margin: var(--space-8) 0 var(--space-4);
   color: var(--color-chord);
-  font-size: 1.75rem;
+  font-size: 2.25rem;
+  font-weight: 800;
 }
 
 .chord-voicings__count {

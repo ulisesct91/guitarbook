@@ -1,8 +1,6 @@
 import { NavLink } from 'react-router';
 import Icon from '../ui/Icon.jsx';
-import { NAVIGATION_ITEMS } from './navigationItems.js';
-
-const MOBILE_ITEMS = NAVIGATION_ITEMS.filter((item) => item.mobile);
+import { MOBILE_ITEMS } from './navigationItems.js';
 
 export default function BottomNavigation() {
   return (
@@ -11,8 +9,10 @@ export default function BottomNavigation() {
         {MOBILE_ITEMS.map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} end={item.end} className="bottom-nav__link">
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
+              <span className="bottom-nav__icon">
+                <Icon name={item.icon} size={22} />
+              </span>
+              <span>{item.shortLabel}</span>
             </NavLink>
           </li>
         ))}

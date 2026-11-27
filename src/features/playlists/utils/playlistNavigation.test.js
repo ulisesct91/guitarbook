@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENTRY_STATUS } from '../services/playlistService.js';
-import { formatSongCount, getPlaylistNeighbors, songInPlaylistPath } from './playlistNavigation.js';
+import { formatSongCount, getPlaylistNeighbors, practiceInPlaylistPath, songInPlaylistPath } from './playlistNavigation.js';
 
 const entry = (id, status = ENTRY_STATUS.AVAILABLE) => ({ songId: id, status, song: status === ENTRY_STATUS.MISSING ? null : { id } });
 
@@ -25,6 +25,8 @@ describe('getPlaylistNeighbors', () => {
 describe('helpers', () => {
   it('builds song links within a playlist', () => {
     expect(songInPlaylistPath('s1', 'p1')).toBe('/songs/s1?lista=p1');
+    expect(practiceInPlaylistPath('s1', 'p1')).toBe('/songs/s1/practice?lista=p1');
+    expect(practiceInPlaylistPath('s1', null)).toBe('/songs/s1/practice');
   });
 
   it('formats counts', () => {

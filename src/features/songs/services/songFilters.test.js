@@ -9,6 +9,10 @@ import {
   normalizeSearchText,
   readFiltersFromParams,
   writeFiltersToParams,
+  buildLyricsIndex,
+  findLyricsMatch,
+  SORT_ORDERS,
+  sortSongs,
 } from './songFilters.js';
 
 const songs = [
@@ -44,6 +48,7 @@ describe('filterSongs', () => {
 describe('filter helpers', () => {
   it('normalizes search text', () => {
     expect(normalizeSearchText('  ÁRBOL Niño ')).toBe('arbol nino');
+    expect(normalizeSearchText('¡Señor, ven!  Oh... Jesús;')).toBe('senor ven oh jesus');
     expect(normalizeSearchText(null)).toBe('');
   });
 
@@ -64,11 +69,72 @@ describe('filter helpers', () => {
   });
 
   it('round-trips filters through URL params', () => {
-    const filters = { query: 'oasis', category: 'Rock', key: 'F#m', favoritesOnly: true };
+    const filters = { query: 'oasis', category: 'Rock', key: 'F#m', favoritesOnly: true, sort: 'artist' };
     const params = writeFiltersToParams(filters);
-    expect(params.toString()).toBe('q=oasis&category=Rock&key=F%23m&favorites=1');
+    expect(params.toString()).toBe('q=oasis&category=Rock&key=F%23m&favorites=1&sort=artist');
     expect(readFiltersFromParams(params)).toEqual(filters);
     expect(readFiltersFromParams(new URLSearchParams())).toEqual(EMPTY_FILTERS);
     expect(writeFiltersToParams(EMPTY_FILTERS).toString()).toBe('');
+  });
+});
+
+describe('sortSongs', () => {
+  const songs = [
+    { title: 'beta', artist: 'Zoe', created_at: '2026-01-02', updated_at: '2026-01-05' },
+    { title: 'Alfa', artist: null, created_at: '2026-01-03', updated_at: '2026-01-01' },
+    { title: 'Gamma', artist: 'Ana', created_at: '2026-01-01', updated_at: '2026-01-03' },
+  ];
+  const titles = (list) => list.map((song) => song.title);
+
+  it('sorts by title ignoring case, by default', () => {
+    expect(titles(sortSongs(songs))).toEqual(['Alfa', 'beta', 'Gamma']);
+  });
+
+  it('sorts by artist with songs without artist last', () => {
+    expect(titles(sortSongs(songs, SORT_ORDERS.ARTIST))).toEqual(['Gamma', 'beta', 'Alfa']);
+  });
+
+  it('sorts by most recently added or updated', () => {
+    expect(titles(sortSongs(songs, SORT_ORDERS.RECENTLY_ADDED))).toEqual(['Alfa', 'beta', 'Gamma']);
+    expect(titles(sortSongs(songs, SORT_ORDERS.RECENTLY_UPDATED))).toEqual(['beta', 'Gamma', 'Alfa']);
+  });
+
+  it('does not modify the original list', () => {
+    sortSongs(songs, SORT_ORDERS.ARTIST);
+    expect(titles(songs)).toEqual(['beta', 'Alfa', 'Gamma']);
+  });
+});
+
+describe('lyrics search', () => {
+  const lyricsIndex = buildLyricsIndex(
+    new Map([
+      ['1', ['Abre Tú mi corazón,', 'Saciado yo seré;']],
+      ['3', ['¡Aleluya! Aleluya.', 'Gloria a Dios']],
+    ]),
+  );
+  const search = (query) => ids(filterSongs(songs, withFilters({ query }), lyricsIndex));
+
+  it('finds songs by their lyrics ignoring case, accents and punctuation', () => {
+    expect(search('ABRE TU MI CORAZON')).toEqual(['1']);
+    expect(search('aleluya aleluya')).toEqual(['3']);
+    expect(search('saciado, yo sere')).toEqual(['1']);
+    expect(search('dios')).toEqual(['3']);
+  });
+
+  it('matches a phrase that spans two lines', () => {
+    expect(search('corazon saciado')).toEqual(['1']);
+  });
+
+  it('still searches only title and artist before the lyrics are loaded', () => {
+    expect(ids(filterSongs(songs, withFilters({ query: 'saciado' })))).toEqual([]);
+  });
+
+  it('returns the matching lyrics line only when the title or artist did not match', () => {
+    const [first, , third] = songs;
+    expect(findLyricsMatch(first, 'saciado yo', lyricsIndex)).toBe('Saciado yo seré;');
+    expect(findLyricsMatch(first, 'corazon saciado', lyricsIndex)).toBe('Abre Tú mi corazón,');
+    expect(findLyricsMatch(first, 'corazon', lyricsIndex)).toBeNull();
+    expect(findLyricsMatch(third, 'zzz', lyricsIndex)).toBeNull();
+    expect(findLyricsMatch(third, '', lyricsIndex)).toBeNull();
   });
 });

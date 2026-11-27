@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
+import { useAppliedTheme } from '../hooks/useAppliedTheme.js';
 import { isSupabaseConfigured } from '../infrastructure/supabase/config.js';
 import { AUTH_STATUS, useSyncStore } from '../store/syncStore.js';
 
 export default function AppProviders({ children }) {
+  useAppliedTheme();
   useCloudSync();
   return children;
 }

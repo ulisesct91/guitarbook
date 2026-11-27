@@ -1,21 +1,89 @@
-export const EMPTY_FILTERS = Object.freeze({ query: '', category: '', key: '', favoritesOnly: false });
+export const SORT_ORDERS = Object.freeze({
+  TITLE: 'title',
+  ARTIST: 'artist',
+  RECENTLY_ADDED: 'added',
+  RECENTLY_UPDATED: 'updated',
+});
 
-const PARAM_NAMES = { query: 'q', category: 'category', key: 'key', favoritesOnly: 'favorites' };
+/** Wait after the last keystroke before searching (lyrics search scans every song). */
+export const SEARCH_DEBOUNCE_MS = 250;
 
-/** Lowercases and strips diacritics so "corazon" matches "Corazón". */
-export function normalizeSearchText(text) {
-  return (text ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+export const EMPTY_FILTERS = Object.freeze({ query: '', category: '', key: '', favoritesOnly: false, sort: SORT_ORDERS.TITLE });
+
+const PARAM_NAMES = { query: 'q', category: 'category', key: 'key', favoritesOnly: 'favorites', sort: 'sort' };
+
+const textCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+const COMPARATORS = {
+  [SORT_ORDERS.TITLE]: (a, b) => textCollator.compare(a.title, b.title),
+  // Songs without an artist go last.
+  [SORT_ORDERS.ARTIST]: (a, b) =>
+    (!a.artist - !b.artist) || textCollator.compare(a.artist ?? '', b.artist ?? '') || textCollator.compare(a.title, b.title),
+  [SORT_ORDERS.RECENTLY_ADDED]: (a, b) => b.created_at.localeCompare(a.created_at),
+  [SORT_ORDERS.RECENTLY_UPDATED]: (a, b) => b.updated_at.localeCompare(a.updated_at),
+};
+
+/** Returns a sorted copy; unknown orders fall back to title. */
+export function sortSongs(songs, sort = SORT_ORDERS.TITLE) {
+  return [...songs].sort(COMPARATORS[sort] ?? COMPARATORS[SORT_ORDERS.TITLE]);
 }
 
-export function filterSongs(songs, filters = EMPTY_FILTERS) {
+/**
+ * Lowercases, strips accents and turns punctuation into spaces, so
+ * "senor, ven" matches "¡Señor ven!" and "corazon" matches "Corazón".
+ */
+export function normalizeSearchText(text) {
+  return (text ?? '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * Pre-normalized lyrics for searching: the whole song as one text (a phrase
+ * can span two lines) plus each line, to show where it matched.
+ */
+export function buildLyricsIndex(lyricsBySong) {
+  const index = new Map();
+  for (const [songId, lines] of lyricsBySong) {
+    const normalizedLines = lines.map((lyrics) => ({ text: normalizeSearchText(lyrics), lyrics }));
+    index.set(songId, { text: normalizedLines.map((line) => line.text).join(' '), lines: normalizedLines });
+  }
+  return index;
+}
+
+function matchesMetadata(song, query) {
+  return normalizeSearchText(song.title).includes(query) || normalizeSearchText(song.artist).includes(query);
+}
+
+export function filterSongs(songs, filters = EMPTY_FILTERS, lyricsIndex = null) {
   const query = normalizeSearchText(filters.query);
   return songs.filter((song) => {
     if (filters.favoritesOnly && !song.is_favorite) return false;
     if (filters.category && song.category !== filters.category) return false;
     if (filters.key && song.original_key !== filters.key) return false;
     if (!query) return true;
-    return normalizeSearchText(song.title).includes(query) || normalizeSearchText(song.artist).includes(query);
+    return matchesMetadata(song, query) || Boolean(lyricsIndex?.get(song.id)?.text.includes(query));
   });
+}
+
+/**
+ * The lyrics line to show for a search that matched only the lyrics; null
+ * when the title or artist already explains the result.
+ */
+export function findLyricsMatch(song, rawQuery, lyricsIndex) {
+  const query = normalizeSearchText(rawQuery);
+  if (!query || matchesMetadata(song, query)) return null;
+  const entry = lyricsIndex?.get(song.id);
+  if (!entry?.text.includes(query)) return null;
+  // A phrase across two lines is in no single line: show the line where it starts.
+  const firstWord = query.split(' ')[0];
+  const line =
+    entry.lines.find((candidate) => candidate.text.includes(query)) ??
+    entry.lines.find((candidate) => candidate.text.includes(firstWord));
+  return line?.lyrics ?? null;
 }
 
 export function hasActiveFilters(filters) {
@@ -44,6 +112,7 @@ export function readFiltersFromParams(params) {
     category: params.get(PARAM_NAMES.category) ?? '',
     key: params.get(PARAM_NAMES.key) ?? '',
     favoritesOnly: params.get(PARAM_NAMES.favoritesOnly) === '1',
+    sort: Object.values(SORT_ORDERS).includes(params.get(PARAM_NAMES.sort)) ? params.get(PARAM_NAMES.sort) : SORT_ORDERS.TITLE,
   };
 }
 
@@ -53,5 +122,6 @@ export function writeFiltersToParams(filters) {
   if (filters.category) params.set(PARAM_NAMES.category, filters.category);
   if (filters.key) params.set(PARAM_NAMES.key, filters.key);
   if (filters.favoritesOnly) params.set(PARAM_NAMES.favoritesOnly, '1');
+  if (filters.sort && filters.sort !== SORT_ORDERS.TITLE) params.set(PARAM_NAMES.sort, filters.sort);
   return params;
 }

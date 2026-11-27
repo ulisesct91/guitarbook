@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import Icon from '../../../components/ui/Icon.jsx';
 import { KEY_MODES, NOTATIONS, listKeys, parseKey, semitonesBetweenKeys, toSignedSemitones, transposeKey } from '../../music-engine/index.js';
-import { FONT_SIZE, SCROLL_SPEED, formatSemitones, stepFontSize } from '../utils/practiceSettings.js';
+import { FONT_SIZE, SCROLL_SPEED, stepFontSize } from '../utils/practiceSettings.js';
+import TransposeControl from './TransposeControl.jsx';
 
 const NOTATION_LABELS = {
   [NOTATIONS.AUTO]: 'Automática',
@@ -9,6 +10,7 @@ const NOTATION_LABELS = {
   [NOTATIONS.FLATS]: 'Bemoles (♭)',
 };
 
+/** Fixed practice controls: key, text size, auto-scroll, fullscreen and settings. */
 export default function PracticeToolbar({
   preferences,
   practiceKey,
@@ -16,38 +18,22 @@ export default function PracticeToolbar({
   onChange,
   scrolling,
   onToggleScroll,
-  focused,
-  onToggleFocus,
+  fullscreen,
 }) {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const panelId = useId();
-  const semitones = preferences.transpose_semitones;
-  const transposeBy = (delta) => onChange((current) => ({ transpose_semitones: current.transpose_semitones + delta }));
   const resizeBy = (direction) => onChange((current) => ({ font_size: stepFontSize(current.font_size, direction) }));
 
   return (
     <div className="practice-toolbar">
-      {optionsOpen && (
-        <PracticeOptions
-          id={panelId}
-          preferences={preferences}
-          originalKey={originalKey}
-          onChange={onChange}
-        />
-      )}
+      {optionsOpen && <PracticeOptions id={panelId} preferences={preferences} originalKey={originalKey} onChange={onChange} />}
       <div className="practice-toolbar__bar" role="toolbar" aria-label="Controles de práctica">
-        <div className="practice-toolbar__group">
-          <button type="button" className="icon-button" aria-label="Bajar un semitono" onClick={() => transposeBy(-1)}>
-            <Icon name="minus" />
-          </button>
-          <output className="practice-toolbar__key" aria-live="polite" aria-label="Transposición">
-            <span className="practice-toolbar__key-name">{practiceKey ?? 'Tono'}</span>
-            <span className="practice-toolbar__offset">{formatSemitones(semitones)}</span>
-          </output>
-          <button type="button" className="icon-button" aria-label="Subir un semitono" onClick={() => transposeBy(1)}>
-            <Icon name="add" />
-          </button>
-        </div>
+        <TransposeControl
+          className="practice-toolbar__transpose"
+          practiceKey={practiceKey}
+          semitones={preferences.transpose_semitones}
+          onTranspose={(delta) => onChange((current) => ({ transpose_semitones: current.transpose_semitones + delta }))}
+        />
 
         <div className="practice-toolbar__group">
           <button
@@ -73,24 +59,26 @@ export default function PracticeToolbar({
         <div className="practice-toolbar__group">
           <button
             type="button"
-            className={`icon-button ${scrolling ? 'icon-button--active-accent' : ''}`}
+            className={`practice-toolbar__play ${scrolling ? 'practice-toolbar__play--active' : ''}`}
             aria-label="Desplazamiento automático"
             aria-pressed={scrolling}
             onClick={onToggleScroll}
           >
             <Icon name={scrolling ? 'pause' : 'play'} filled={!scrolling} />
           </button>
+          {fullscreen.supported && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={fullscreen.active ? 'Salir de pantalla completa' : 'Pantalla completa'}
+              onClick={fullscreen.toggle}
+            >
+              <Icon name={fullscreen.active ? 'shrink' : 'expand'} />
+            </button>
+          )}
           <button
             type="button"
-            className="icon-button"
-            aria-label={focused ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            onClick={onToggleFocus}
-          >
-            <Icon name={focused ? 'close' : 'expand'} />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
+            className={`icon-button ${optionsOpen ? 'icon-button--pressed' : ''}`}
             aria-label="Más opciones"
             aria-expanded={optionsOpen}
             aria-controls={panelId}
@@ -156,7 +144,7 @@ function PracticeOptions({ id, preferences, originalKey, onChange }) {
 
       <button
         type="button"
-        className="button button--quiet"
+        className="button practice-options__reset"
         disabled={preferences.transpose_semitones === 0 && preferences.notation === NOTATIONS.AUTO}
         onClick={() => onChange({ transpose_semitones: 0, notation: NOTATIONS.AUTO })}
       >

@@ -9,7 +9,7 @@ test('works without a connection once installed', async ({ page, context }) => {
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'GuitarBook' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tu espacio musical' })).toBeVisible();
 
   // Create and practise a song offline, including lazily loaded pages and chord diagrams.
   await page.goto('/songs/new');
@@ -23,6 +23,7 @@ test('works without a connection once installed', async ({ page, context }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();
   await expect(page.locator('.save-status')).toHaveText('Guardado');
   await page.getByRole('link', { name: 'Ver canción' }).click();
+  await page.getByRole('link', { name: 'Practicar canción' }).click();
 
   await page.locator('.practice__lyrics').getByRole('button', { name: 'G', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('img', { name: /^Diagrama de G\./ })).toBeVisible();

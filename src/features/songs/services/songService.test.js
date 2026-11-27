@@ -153,6 +153,21 @@ describe('reading songs', () => {
     expect((await service.listSongs()).map((song) => song.title)).toEqual(['Ángel', 'Blackbird', 'zombie']);
     expect(await service.listSongs({ includeDeleted: true })).toHaveLength(4);
   });
+
+  it('lists the lyrics of every song in order, for searching', async () => {
+    const song = await service.createSong({
+      title: 'Con letra',
+      sections: [
+        { type: 'chorus', lines: [{ lyrics: 'Segunda parte' }] },
+        { type: 'verse', lines: [{ lyrics: 'Primera línea' }, { lyrics: '' }, { lyrics: 'otra línea' }] },
+      ],
+    });
+    const empty = await service.createSong({ title: 'Sin letra' });
+
+    const lyrics = await service.listSongLyrics();
+    expect(lyrics.get(song.id)).toEqual(['Segunda parte', 'Primera línea', 'otra línea']);
+    expect(lyrics.has(empty.id)).toBe(false);
+  });
 });
 
 describe('updating songs', () => {

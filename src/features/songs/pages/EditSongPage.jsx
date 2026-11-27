@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
+import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import SongEditor from '../../song-editor/components/SongEditor.jsx';
 import { SAVE_STATUS, useSongSaver } from '../../song-editor/hooks/useSongSaver.js';
@@ -39,7 +40,8 @@ function SongWorkspace({ song }) {
 
   const saveStatus = (
     <span className={`save-status save-status--${status}`} role="status">
-      {STATUS_LABELS[status]}
+      {status === SAVE_STATUS.SAVED && <Icon name="check" size={14} strokeWidth={2.5} />}
+      <span>{STATUS_LABELS[status]}</span>
     </span>
   );
 

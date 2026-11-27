@@ -1,21 +1,27 @@
 /* Playlist detail */
 
 .playlist-start {
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .playlist-songs {
   list-style: none;
   margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-1) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .playlist-songs__item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+  padding: 0 var(--space-2);
+}
+
+.playlist-songs__item + .playlist-songs__item {
+  border-top: 1px solid var(--color-border);
 }
 
 .playlist-songs__item--unavailable .song-list__title {
@@ -25,7 +31,9 @@
 .playlist-songs__number {
   flex-shrink: 0;
   width: 1.75rem;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
+  font-family: var(--font-heading);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -64,7 +72,8 @@
 }
 
 .playlist-nav__position {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
 }
 
 .playlist-nav__links {
@@ -98,7 +107,7 @@
   width: 1.15rem;
   height: 1.15rem;
   flex-shrink: 0;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-primary);
 }
 
 .pick-list__item--disabled {
@@ -113,12 +122,13 @@
 }
 
 .pick-list__title {
-  font-weight: 600;
+  font-family: var(--font-heading);
+  font-weight: 650;
 }
 
 .pick-list__meta {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .inline-form {
@@ -133,13 +143,13 @@
   min-height: 2.75rem;
   padding: 0 var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
 }
 
 .inline-form__input:focus {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 1px;
 }

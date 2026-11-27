@@ -1,16 +1,20 @@
+import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
+import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import SongFilters from '../components/SongFilters.jsx';
 import SongList from '../components/SongList.jsx';
-import { useSongList } from '../hooks/useSongs.js';
+import { useLyricsSearchIndex, useSongList } from '../hooks/useSongs.js';
 import {
   filterSongs,
+  findLyricsMatch,
   getCategoryOptions,
   getKeyOptions,
   readFiltersFromParams,
+  sortSongs,
   writeFiltersToParams,
 } from '../services/songFilters.js';
 
@@ -18,17 +22,23 @@ export default function SongsPage() {
   const { status, data: songs } = useSongList();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = readFiltersFromParams(searchParams);
+  // Merges into the current URL so a search never undoes another filter change.
+  const setQuery = useCallback(
+    (query) =>
+      setSearchParams((current) => writeFiltersToParams({ ...readFiltersFromParams(current), query }), { replace: true }),
+    [setSearchParams],
+  );
 
   const newSongLink = (
     <Link to="/songs/new" className="button button--primary">
       <Icon name="add" size={18} />
-      <span>Nueva canción</span>
+      <span>Añadir canción</span>
     </Link>
   );
 
   return (
     <>
-      <PageHeader title="Canciones" actions={newSongLink} />
+      <PageHeader title="Mis canciones" actions={newSongLink} />
       {status === LOAD_STATUS.LOADING && <StatusMessage>Cargando canciones…</StatusMessage>}
       {status === LOAD_STATUS.ERROR && (
         <StatusMessage variant="error" title="No se pudieron cargar las canciones">
@@ -36,26 +46,33 @@ export default function SongsPage() {
         </StatusMessage>
       )}
       {status === LOAD_STATUS.SUCCESS && songs.length === 0 && (
-        <StatusMessage title="Todavía no hay canciones">Crea una con «Nueva canción».</StatusMessage>
+        <EmptyState title="Todavía no hay canciones" action={newSongLink}>
+          Pega la letra de una canción y coloca los acordes sobre cada palabra.
+        </EmptyState>
       )}
       {status === LOAD_STATUS.SUCCESS && songs.length > 0 && (
         <FilteredSongs
           songs={songs}
           filters={filters}
           onFiltersChange={(next) => setSearchParams(writeFiltersToParams(next), { replace: true })}
+          onQueryChange={setQuery}
         />
       )}
     </>
   );
 }
 
-function FilteredSongs({ songs, filters, onFiltersChange }) {
-  const visibleSongs = filterSongs(songs, filters);
+function FilteredSongs({ songs, filters, onFiltersChange, onQueryChange }) {
+  const lyricsIndex = useLyricsSearchIndex();
+  // filters.query is already debounced by the search field.
+  const visibleSongs = sortSongs(filterSongs(songs, filters, lyricsIndex), filters.sort);
+  const lyricsMatch = filters.query.trim() ? (song) => findLyricsMatch(song, filters.query, lyricsIndex) : null;
   return (
     <>
       <SongFilters
         filters={filters}
         onChange={onFiltersChange}
+        onQueryChange={onQueryChange}
         categoryOptions={getCategoryOptions(songs)}
         keyOptions={getKeyOptions(songs)}
       />
@@ -65,9 +82,11 @@ function FilteredSongs({ songs, filters, onFiltersChange }) {
           : `${visibleSongs.length} de ${songs.length} canciones`}
       </p>
       {visibleSongs.length > 0 ? (
-        <SongList songs={visibleSongs} label="Canciones" />
+        <SongList songs={visibleSongs} label="Canciones" lyricsMatch={lyricsMatch} />
       ) : (
-        <StatusMessage title="Sin resultados">Ninguna canción coincide con los filtros.</StatusMessage>
+        <EmptyState icon="search" title="Sin resultados">
+          Ninguna canción coincide con la búsqueda o los filtros.
+        </EmptyState>
       )}
     </>
   );

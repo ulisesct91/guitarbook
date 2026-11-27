@@ -17,7 +17,7 @@ function songList(page) {
 test('creates the first song from the empty home page', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Tu cancionero está vacío')).toBeVisible();
-  await page.getByRole('link', { name: 'Añadir la primera canción' }).click();
+  await page.locator('.empty-state').getByRole('link', { name: 'Añadir canción' }).click();
 
   await page.getByLabel('Título').fill('Wonderwall');
   await page.getByLabel('Artista').fill('Oasis');
@@ -51,7 +51,7 @@ test('searches and filters, keeping filters and data after reload', async ({ pag
   await page.goto('/songs');
   await expect(songList(page).getByRole('listitem')).toHaveCount(3);
 
-  await page.getByRole('searchbox', { name: 'Buscar por título o artista' }).fill('corazon');
+  await page.getByRole('searchbox', { name: 'Buscar por título, artista o letra' }).fill('corazon');
   await expect(songList(page).getByRole('listitem')).toHaveCount(1);
   await expect(songList(page)).toContainText('Corazón Espinado');
 
@@ -112,14 +112,16 @@ test('asks for confirmation before deleting a song', async ({ page }) => {
   await createSong(page, { title: 'Zombie' });
   await page.getByRole('link', { name: 'Ver canción' }).click();
 
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Eliminar' }).click();
   const dialog = page.getByRole('dialog', { name: '¿Eliminar «Zombie»?' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('heading', { level: 1, name: 'Zombie' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Eliminar' }).click();
   await dialog.getByRole('button', { name: 'Eliminar' }).click();
 
   await expect(page).toHaveURL(/\/songs$/);
@@ -130,4 +132,39 @@ test('asks for confirmation before deleting a song', async ({ page }) => {
 test('shows a not-found state for unknown songs', async ({ page }) => {
   await page.goto('/songs/00000000-0000-4000-8000-000000000000');
   await expect(page.getByText('Canción no encontrada')).toBeVisible();
+});
+
+test('finds songs by their lyrics, ignoring accents, punctuation and case', async ({ page }) => {
+  await createSong(page, { title: 'Abre mi corazón' });
+  await page.getByLabel('Letra de la canción').fill('[Estrofa]\n¡Abre Tú mi corazón!\nSaciado yo seré;');
+  await expect(page.locator('.save-status')).toHaveText('Guardado');
+  await createSong(page, { title: 'Otra' });
+
+  await page.goto('/songs');
+  const search = page.getByRole('searchbox', { name: 'Buscar por título, artista o letra' });
+  await search.fill('SACIADO, YO SERE');
+  await expect(songList(page).getByRole('listitem')).toHaveCount(1);
+  await expect(songList(page)).toContainText('Abre mi corazón');
+  await expect(songList(page)).toContainText('«Saciado yo seré;»');
+
+  // A phrase across two lines also matches.
+  await search.fill('corazon saciado');
+  await expect(songList(page).getByRole('listitem')).toHaveCount(1);
+});
+
+test('keeps every letter when typing fast in the search box', async ({ page }) => {
+  await createSong(page, { title: 'Hay un lugar' });
+  await createSong(page, { title: 'Otra canción' });
+  await page.goto('/songs');
+
+  const search = page.getByRole('searchbox', { name: 'Buscar por título, artista o letra' });
+  await search.pressSequentially('hay un', { delay: 15 });
+  await expect(search).toHaveValue('hay un');
+  await expect(songList(page).getByRole('listitem')).toHaveCount(1);
+  await expect(page).toHaveURL(/q=hay\+un/);
+
+  // Outside changes still reach the box.
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+  await expect(search).toHaveValue('');
+  await expect(songList(page).getByRole('listitem')).toHaveCount(2);
 });

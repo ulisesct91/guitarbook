@@ -38,7 +38,7 @@ test('tapping a chord in practice mode shows the diagram of the transposed chord
 
   await page.getByRole('button', { name: 'Subir un semitono' }).click();
   await page.getByRole('button', { name: 'Subir un semitono' }).click();
-  await page.locator('.practice__lyrics').getByRole('button', { name: 'A', exact: true }).click();
+  await page.locator('.chord-lyrics').getByRole('button', { name: 'A', exact: true }).click();
 
   const dialog = page.getByRole('dialog', { name: 'A' });
   await expect(dialog.getByRole('img', { name: /^Diagrama de A\./ })).toBeVisible();

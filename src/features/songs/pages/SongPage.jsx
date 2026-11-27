@@ -1,16 +1,24 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
+import Dropdown from '../../../components/ui/Dropdown.jsx';
+import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { useAsyncAction } from '../../../hooks/useAsyncAction.js';
 import { SYNC_STATUS } from '../../../infrastructure/database/db.js';
+import { showToast } from '../../../store/toastStore.js';
 import PlaylistNavigation from '../../playlists/components/PlaylistNavigation.jsx';
 import SongPlaylistsDialog from '../../playlists/components/SongPlaylistsDialog.jsx';
 import { usePlaylist } from '../../playlists/hooks/usePlaylists.js';
-import { PLAYLIST_PARAM } from '../../playlists/utils/playlistNavigation.js';
-import PracticeView from '../../practice/components/PracticeView.jsx';
+import { PLAYLIST_PARAM, practiceInPlaylistPath } from '../../playlists/utils/playlistNavigation.js';
+import SongChordsPanel from '../../practice/components/SongChordsPanel.jsx';
+import SongKeyInfo from '../../practice/components/SongKeyInfo.jsx';
+import SongLyricsView from '../../practice/components/SongLyricsView.jsx';
+import TransposeControl from '../../practice/components/TransposeControl.jsx';
+import { useSongDisplay } from '../../practice/hooks/useSongDisplay.js';
+import { recordSongOpened } from '../../practice/services/recentSongsStore.js';
 import FavoriteButton from '../components/FavoriteButton.jsx';
 import SongLoadState from '../components/SongLoadState.jsx';
 import { getSongErrorMessage } from '../components/songLabels.js';
@@ -31,32 +39,41 @@ export default function SongPage() {
 function SongDetail({ song }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const playlist = usePlaylist(searchParams.get(PLAYLIST_PARAM)).data ?? null;
+  const playlistId = searchParams.get(PLAYLIST_PARAM);
+  const playlist = usePlaylist(playlistId).data ?? null;
+  const display = useSongDisplay(song);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [choosingPlaylists, setChoosingPlaylists] = useState(false);
+
+  useEffect(() => recordSongOpened(song.id), [song.id]);
+
   const deleteSong = useCallback(async () => {
     await getSongService().deleteSong(song.id);
     navigate('/songs', { replace: true });
-  }, [song.id, navigate]);
+    showToast(`«${song.title}» se movió a la papelera`, {
+      action: { label: 'Deshacer', onSelect: () => getSongService().restoreSong(song.id).catch(console.error) },
+    });
+  }, [song.id, song.title, navigate]);
   const { run: runDelete, pending: deleting, error: deleteError } = useAsyncAction(deleteSong);
 
   const actions = (
     <>
       <FavoriteButton song={song} />
-      <button type="button" className="button" onClick={() => setChoosingPlaylists(true)}>
-        <Icon name="playlists" size={18} />
-        <span>Listas</span>
-      </button>
       <Link to={`/songs/${song.id}/edit`} className="button">
         <Icon name="edit" size={18} />
         <span>Editar</span>
       </Link>
-      <button type="button" className="button button--danger-quiet" onClick={() => setConfirmingDelete(true)}>
-        <Icon name="trash" size={18} />
-        <span>Eliminar</span>
-      </button>
+      <Dropdown
+        label="Más acciones"
+        items={[
+          { label: 'Añadir a listas', icon: 'playlists', onSelect: () => setChoosingPlaylists(true) },
+          { label: 'Eliminar', icon: 'trash', danger: true, onSelect: () => setConfirmingDelete(true) },
+        ]}
+      />
     </>
   );
+
+  const hasLyrics = song.sections.length > 0;
 
   return (
     <>
@@ -64,13 +81,14 @@ function SongDetail({ song }) {
         title={song.title}
         description={song.artist}
         backTo={playlist ? `/playlists/${playlist.id}` : '/songs'}
-        backLabel={playlist ? playlist.name : 'Canciones'}
+        backLabel={playlist ? playlist.name : 'Mis canciones'}
         actions={actions}
       />
 
       {deleteError && <StatusMessage variant="error">{getSongErrorMessage(deleteError)}</StatusMessage>}
       {song.sync_status === SYNC_STATUS.CONFLICT && (
         <StatusMessage
+          variant="error"
           title="Esta canción también cambió en otro dispositivo"
           action={
             <Link to="/settings" className="button">
@@ -81,8 +99,56 @@ function SongDetail({ song }) {
           Ves la versión de este dispositivo. Ninguna se sobrescribe hasta que elijas.
         </StatusMessage>
       )}
+      {display.preferencesError && (
+        <StatusMessage variant="error">No se pudieron cargar tus ajustes de práctica; se usan los predeterminados.</StatusMessage>
+      )}
 
-      <PracticeView song={song} />
+      <div className="song-overview">
+        <SongKeyInfo
+          originalKey={display.originalKey}
+          practiceKey={display.practiceKey}
+          semitones={display.semitones}
+          category={song.category}
+        />
+        <div className="song-overview__actions">
+          <TransposeControl
+            className="transpose-control--boxed"
+            practiceKey={display.practiceKey}
+            semitones={display.semitones}
+            onTranspose={(delta) =>
+              display.updatePreferences((current) => ({ transpose_semitones: current.transpose_semitones + delta }))
+            }
+          />
+          {hasLyrics && (
+            <Link to={practiceInPlaylistPath(song.id, playlist?.id)} className="button button--primary button--large">
+              <Icon name="play" size={18} filled />
+              <span>Practicar canción</span>
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {hasLyrics ? (
+        display.ready && (
+          <>
+            <SongChordsPanel chords={display.songChords} />
+            <SongLyricsView song={song} display={display} className="song-lyrics" />
+          </>
+        )
+      ) : (
+        <EmptyState
+          icon="edit"
+          title="Sin letra todavía"
+          action={
+            <Link to={`/songs/${song.id}/edit`} className="button button--primary">
+              Añadir letra y acordes
+            </Link>
+          }
+        >
+          Pega la letra y coloca los acordes sobre cada palabra.
+        </EmptyState>
+      )}
+
       {playlist && <PlaylistNavigation playlist={playlist} songId={song.id} />}
       {choosingPlaylists && <SongPlaylistsDialog song={song} onClose={() => setChoosingPlaylists(false)} />}
 

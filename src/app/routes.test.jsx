@@ -24,12 +24,12 @@ async function renderPath(path) {
 
 describe('routes', () => {
   it.each([
-    ['/', '<h1>GuitarBook</h1>'],
-    ['/songs', '<h1>Canciones</h1>'],
+    ['/', '<h1>Tu espacio musical</h1>'],
+    ['/songs', '<h1>Mis canciones</h1>'],
     ['/songs/new', '<h1>Nueva canción</h1>'],
     ['/songs/abc', 'Cargando canción…'],
     ['/songs/abc/edit', 'Cargando canción…'],
-    ['/playlists', '<h1>Listas</h1>'],
+    ['/playlists', '<h1>Mis listas</h1>'],
     ['/playlists/xyz', 'Cargando lista…'],
     ['/chords', '<h1>Acordes</h1>'],
     ['/settings', '<h1>Ajustes</h1>'],
@@ -39,6 +39,14 @@ describe('routes', () => {
     expect(html).toContain(expected);
     expect(html).toContain('class="side-nav"');
     expect(html).toContain('class="bottom-nav"');
+  });
+
+  it('renders the practice screen without the app navigation', async () => {
+    const html = await renderPath('/songs/abc/practice');
+    expect(html).toContain('class="practice-page"');
+    expect(html).toContain('Cargando canción…');
+    expect(html).not.toContain('class="side-nav"');
+    expect(html).not.toContain('class="bottom-nav"');
   });
 
   it('shows five items in the mobile navigation', async () => {

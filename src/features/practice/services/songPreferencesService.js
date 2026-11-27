@@ -40,7 +40,15 @@ export function createSongPreferencesService({ db = getDatabase(), now = () => n
     });
   }
 
-  return { getPreferences, observePreferences, updatePreferences };
+  /** Every song's preferences as a Map by song id (for lists showing the key played in). */
+  function observeAllPreferences() {
+    return liveQuery(async () => {
+      const rows = await db.song_preferences.toArray();
+      return new Map(rows.map((row) => [row.song_id, withDefaults(row)]));
+    });
+  }
+
+  return { getPreferences, observePreferences, observeAllPreferences, updatePreferences };
 }
 
 let defaultService = null;

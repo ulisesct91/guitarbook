@@ -3,7 +3,7 @@ import Icon from '../../../components/ui/Icon.jsx';
 import { getPlaylistNeighbors, songInPlaylistPath } from '../utils/playlistNavigation.js';
 
 /** Previous / next song while playing through a playlist. */
-export default function PlaylistNavigation({ playlist, songId }) {
+export default function PlaylistNavigation({ playlist, songId, pathFor = (id) => songInPlaylistPath(id, playlist.id) }) {
   const neighbors = getPlaylistNeighbors(playlist.entries, songId);
   if (!neighbors) return null;
 
@@ -14,14 +14,14 @@ export default function PlaylistNavigation({ playlist, songId }) {
       </span>
       <span className="playlist-nav__links">
         {neighbors.previous && (
-          <Link to={songInPlaylistPath(neighbors.previous.id, playlist.id)} className="button" aria-label={`Anterior: ${neighbors.previous.title}`}>
+          <Link to={pathFor(neighbors.previous.id)} className="button" aria-label={`Anterior: ${neighbors.previous.title}`}>
             <Icon name="back" size={18} />
             <span>Anterior</span>
           </Link>
         )}
         {neighbors.next && (
           <Link
-            to={songInPlaylistPath(neighbors.next.id, playlist.id)}
+            to={pathFor(neighbors.next.id)}
             className="button button--primary"
             aria-label={`Siguiente: ${neighbors.next.title}`}
           >

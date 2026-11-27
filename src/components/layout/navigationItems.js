@@ -1,8 +1,16 @@
+// Desktop shows the full labels; mobile keeps the five short items required
+// by the product spec (Home, Songs, Add, Playlists, Settings).
 export const NAVIGATION_ITEMS = [
-  { to: '/', label: 'Inicio', icon: 'home', end: true, mobile: true },
-  { to: '/songs', label: 'Canciones', icon: 'songs', end: true, mobile: true },
-  { to: '/songs/new', label: 'Añadir', icon: 'add', end: true, mobile: true },
-  { to: '/playlists', label: 'Listas', icon: 'playlists', mobile: true },
-  { to: '/chords', label: 'Acordes', icon: 'chords', mobile: false },
-  { to: '/settings', label: 'Ajustes', icon: 'settings', mobile: true },
+  { to: '/', label: 'Inicio', shortLabel: 'Inicio', icon: 'home', end: true, mobile: true },
+  { to: '/songs', label: 'Mis canciones', shortLabel: 'Canciones', icon: 'songs', end: true, mobile: true },
+  { to: '/playlists', label: 'Mis listas', shortLabel: 'Listas', icon: 'playlists', mobile: true },
+  { to: '/chords', label: 'Biblioteca de acordes', shortLabel: 'Acordes', icon: 'chords', mobile: false },
+  { to: '/songs/new', label: 'Añadir canción', shortLabel: 'Añadir', icon: 'add', end: true, mobile: true },
 ];
+
+export const SETTINGS_ITEM = { to: '/settings', label: 'Ajustes', shortLabel: 'Ajustes', icon: 'settings', mobile: true };
+
+/** Mobile order: Inicio, Canciones, Añadir, Listas, Ajustes. */
+export const MOBILE_ITEMS = ['/', '/songs', '/songs/new', '/playlists', '/settings'].map((to) =>
+  [...NAVIGATION_ITEMS, SETTINGS_ITEM].find((item) => item.to === to),
+);

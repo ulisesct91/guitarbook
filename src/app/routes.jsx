@@ -7,12 +7,15 @@ import NewSongPage from '../features/songs/pages/NewSongPage.jsx';
 import SongPage from '../features/songs/pages/SongPage.jsx';
 import PlaylistsPage from '../features/playlists/pages/PlaylistsPage.jsx';
 import PlaylistPage from '../features/playlists/pages/PlaylistPage.jsx';
+import PracticePage from '../features/practice/pages/PracticePage.jsx';
 
 // Pages used less often while playing load on demand, so the library and
 // practice mode open faster. The service worker precaches them for offline use.
 const lazyPage = (load) => async () => ({ Component: (await load()).default });
 
 export const routes = [
+  // Practice is a screen of its own, without the app navigation.
+  { path: '/songs/:id/practice', element: <PracticePage />, errorElement: <RouteErrorPage /> },
   {
     path: '/',
     element: <AppLayout />,

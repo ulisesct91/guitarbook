@@ -7,6 +7,12 @@ export function songInPlaylistPath(songId, playlistId) {
   return `/songs/${songId}?${PLAYLIST_PARAM}=${encodeURIComponent(playlistId)}`;
 }
 
+/** Practice screen URL; without a playlist it is just the song's practice screen. */
+export function practiceInPlaylistPath(songId, playlistId) {
+  const base = `/songs/${songId}/practice`;
+  return playlistId ? `${base}?${PLAYLIST_PARAM}=${encodeURIComponent(playlistId)}` : base;
+}
+
 /**
  * Position of a song among the playable songs of a playlist, with the
  * previous and next ones. Null when the song is not in the list.

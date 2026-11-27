@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useObservable } from '../../../hooks/useObservable.js';
+import { buildLyricsIndex } from '../services/songFilters.js';
 import { getSongService } from '../services/songService.js';
 
 export function useSongList() {
@@ -21,4 +22,11 @@ export function useDeletedSongs() {
     [result.data],
   );
   return { ...result, data };
+}
+
+/** Normalized lyrics of every song for the search; null until loaded. */
+export function useLyricsSearchIndex() {
+  const observable = useMemo(() => getSongService().observeSongLyrics(), []);
+  const { data } = useObservable(observable);
+  return useMemo(() => (data ? buildLyricsIndex(data) : null), [data]);
 }

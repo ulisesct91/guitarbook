@@ -11,7 +11,7 @@ async function createSong(page, title, artist = '') {
 
 async function createPlaylist(page, name) {
   await page.goto('/playlists');
-  await page.getByRole('button', { name: 'Nueva lista' }).click();
+  await page.locator('.page-header').getByRole('button', { name: 'Nueva lista' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nueva lista' });
   await dialog.getByLabel('Nombre').fill(name);
   await dialog.getByRole('button', { name: 'Crear lista' }).click();
@@ -27,7 +27,7 @@ test('creates a playlist, adds, reorders and removes songs', async ({ page }) =>
 
   await page.goto('/playlists');
   await expect(page.getByText('Todavía no tienes listas')).toBeVisible();
-  await page.getByRole('button', { name: 'Nueva lista' }).click();
+  await page.locator('.page-header').getByRole('button', { name: 'Nueva lista' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Crear lista' }).click();
   await expect(page.getByText('Escribe un nombre para la lista.')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
@@ -78,7 +78,8 @@ test('plays through a playlist with previous and next', async ({ page }) => {
   await page.getByRole('dialog').getByLabel(/Dos/).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Añadir 2' }).click();
 
-  await page.getByRole('link', { name: 'Empezar por la primera' }).click();
+  await page.getByRole('link', { name: 'Practicar la lista' }).click();
+  await expect(page).toHaveURL(/\/practice\?lista=/);
   await expect(page.getByRole('heading', { level: 1, name: 'Uno' })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Lista Domingo' });
   await expect(nav).toContainText('1 de 2');
@@ -97,7 +98,8 @@ test('plays through a playlist with previous and next', async ({ page }) => {
 test('adds a song to playlists from the song page', async ({ page }) => {
   await createSong(page, 'Desde la canción');
   await page.getByRole('link', { name: 'Ver canción' }).click();
-  await page.getByRole('button', { name: 'Listas' }).click();
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Añadir a listas' }).click();
   const dialog = page.getByRole('dialog', { name: 'Listas con «Desde la canción»' });
   await dialog.getByLabel('Nombre de la nueva lista').fill('Fáciles');
   await dialog.getByRole('button', { name: 'Crear y añadir' }).click();
@@ -146,7 +148,8 @@ test('shows songs in the trash as unavailable in the playlist', async ({ page })
   const playlistUrl = page.url();
 
   await page.getByRole('link', { name: /A la papelera/ }).click();
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Eliminar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await expect(page).toHaveURL(/\/songs$/);
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
+import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
@@ -9,7 +10,8 @@ import AddSongsDialog from '../components/AddSongsDialog.jsx';
 import PlaylistNameDialog from '../components/PlaylistNameDialog.jsx';
 import { usePlaylist } from '../hooks/usePlaylists.js';
 import { ENTRY_STATUS, getPlaylistService } from '../services/playlistService.js';
-import { formatSongCount, songInPlaylistPath } from '../utils/playlistNavigation.js';
+import { showToast } from '../../../store/toastStore.js';
+import { formatSongCount, practiceInPlaylistPath, songInPlaylistPath } from '../utils/playlistNavigation.js';
 
 export default function PlaylistPage() {
   const { id } = useParams();
@@ -59,6 +61,9 @@ function PlaylistDetail({ playlist }) {
     try {
       await service.deletePlaylist(playlist.id);
       navigate('/playlists', { replace: true });
+      showToast(`La lista «${playlist.name}» se movió a la papelera`, {
+        action: { label: 'Deshacer', onSelect: () => service.restorePlaylist(playlist.id).catch(console.error) },
+      });
     } catch (error) {
       console.error(error);
       setDeleting(false);
@@ -90,20 +95,30 @@ function PlaylistDetail({ playlist }) {
         title={playlist.name}
         description={formatSongCount(playable.length)}
         backTo="/playlists"
-        backLabel="Listas"
+        backLabel="Mis listas"
         actions={actions}
       />
 
       {actionError && <StatusMessage variant="error">{actionError}</StatusMessage>}
 
       {playlist.entries.length === 0 ? (
-        <StatusMessage title="La lista está vacía">Usa «Añadir canciones» para elegirlas de tu cancionero.</StatusMessage>
+        <EmptyState
+          icon="playlists"
+          title="La lista está vacía"
+          action={
+            <button type="button" className="button button--primary" onClick={() => setDialog(DIALOG.ADD)}>
+              Elegir canciones
+            </button>
+          }
+        >
+          Elige canciones de tu cancionero y ordénalas como vayas a tocarlas.
+        </EmptyState>
       ) : (
         <>
           {playable.length > 0 && (
-            <Link to={songInPlaylistPath(playable[0].songId, playlist.id)} className="button playlist-start">
-              <Icon name="play" size={18} />
-              <span>Empezar por la primera</span>
+            <Link to={practiceInPlaylistPath(playable[0].songId, playlist.id)} className="button button--primary button--large playlist-start">
+              <Icon name="play" size={18} filled />
+              <span>Practicar la lista</span>
             </Link>
           )}
           <ol className="playlist-songs" aria-label="Canciones de la lista">

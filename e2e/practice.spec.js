@@ -17,6 +17,7 @@ async function createSongWithChords(page, { key = 'G', lyrics, chords }) {
   }
   await expect(page.locator('.save-status')).toHaveText('Guardado');
   await page.getByRole('link', { name: 'Ver canción' }).click();
+  await page.getByRole('link', { name: 'Practicar canción' }).click();
 }
 
 function chordLabels(page) {
@@ -49,12 +50,14 @@ test('transposes chords for display without changing the stored song', async ({ 
   await expect(chordLabels(page)).toHaveText(['A#', 'F7', 'A#/D']);
 
   // ...while the stored chords are untouched.
+  await page.getByRole('link', { name: 'Salir de la práctica' }).click();
   await page.getByRole('link', { name: 'Editar' }).click();
   await page.getByRole('button', { name: 'Acordes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Hola, acorde G' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'cruel, acorde G/B' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Ver canción' }).click();
+  await page.getByRole('link', { name: 'Practicar canción' }).click();
   await page.getByRole('button', { name: 'Más opciones' }).click();
   await page.getByRole('button', { name: 'Volver al tono original' }).click();
   await expect(chordLabels(page)).toHaveText(['G', 'D7', 'G/B']);
@@ -93,24 +96,15 @@ test('scrolls automatically and stops on demand', async ({ page }) => {
   expect(await page.evaluate(() => window.scrollY)).toBe(stoppedAt);
 });
 
-test('enters and leaves the distraction-free view', async ({ page }) => {
+test('practises on its own screen without the app navigation', async ({ page }) => {
   await createSongWithChords(page, SIMPLE);
-  await page.getByRole('button', { name: 'Pantalla completa' }).click();
-
-  const practice = page.locator('.practice');
-  await expect(practice).toHaveClass(/practice--focus/);
-  await expect(page.locator('.practice__focus-title')).toContainText('Práctica');
-  // The practice view covers the page header and navigation.
-  const headerCovered = await page.evaluate(() => {
-    const box = document.querySelector('h1').getBoundingClientRect();
-    const topElement = document.elementFromPoint(box.left + 5, box.top + box.height / 2);
-    return Boolean(topElement?.closest('.practice'));
-  });
-  expect(headerCovered).toBe(true);
-
-  await page.getByRole('button', { name: 'Salir de pantalla completa' }).click();
-  await expect(practice).not.toHaveClass(/practice--focus/);
+  await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}\/practice$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Práctica' })).toBeVisible();
+  await expect(page.locator('.side-nav, .bottom-nav')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Salir de la práctica' }).click();
+  await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('link', { name: 'Practicar canción' })).toBeVisible();
 });
 
 test('transposes by semitones when the song has no key', async ({ page }) => {

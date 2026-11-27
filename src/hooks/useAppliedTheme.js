@@ -1,0 +1,21 @@
+import { useEffect } from 'react';
+import { resolveTheme, useAppearanceStore } from '../store/appearanceStore.js';
+
+const THEME_COLORS = { light: '#173f35', dark: '#121a16' };
+
+/** Applies the chosen theme to <html> and follows the system setting when asked to. */
+export function useAppliedTheme() {
+  const theme = useAppearanceStore((state) => state.theme);
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const resolved = resolveTheme(theme, query.matches);
+      document.documentElement.dataset.theme = resolved;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[resolved]);
+    };
+    apply();
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, [theme]);
+}

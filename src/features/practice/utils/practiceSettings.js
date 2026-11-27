@@ -82,6 +82,17 @@ export function getPracticeKey(originalKey, semitones, notation = NOTATIONS.AUTO
   return formatKey({ ...key, tonic: respellNote(key.tonic, notation) });
 }
 
+/**
+ * The keys to show for a song in lists: the original one and, when the song
+ * is practised transposed, the key it is played in.
+ */
+export function describeSongKeys(originalKey, preferences = DEFAULT_PREFERENCES) {
+  const original = isValidKey(originalKey) ? formatKey(parseKey(originalKey)) : null;
+  const semitones = preferences.transpose_semitones ?? 0;
+  const current = original && semitones !== 0 ? getPracticeKey(originalKey, semitones, preferences.notation) : null;
+  return { original, current };
+}
+
 export function formatSemitones(semitones) {
   if (semitones === 0) return '0';
   return semitones > 0 ? `+${semitones}` : `−${Math.abs(semitones)}`;

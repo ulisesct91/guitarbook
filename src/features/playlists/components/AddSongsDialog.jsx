@@ -2,14 +2,17 @@ import { useState } from 'react';
 import Icon from '../../../components/ui/Icon.jsx';
 import Modal from '../../../components/ui/Modal.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue.js';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
-import { useSongList } from '../../songs/hooks/useSongs.js';
-import { EMPTY_FILTERS, filterSongs } from '../../songs/services/songFilters.js';
+import { useLyricsSearchIndex, useSongList } from '../../songs/hooks/useSongs.js';
+import { EMPTY_FILTERS, filterSongs, SEARCH_DEBOUNCE_MS } from '../../songs/services/songFilters.js';
 
 /** Picks songs from the library to append to a playlist. */
 export default function AddSongsDialog({ playlistName, existingSongIds, onAdd, onClose }) {
   const { status, data: songs } = useSongList();
+  const lyricsIndex = useLyricsSearchIndex();
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const [selected, setSelected] = useState([]);
   const [state, setState] = useState({ pending: false, failed: false });
   const existing = new Set(existingSongIds);
@@ -27,16 +30,16 @@ export default function AddSongsDialog({ playlistName, existingSongIds, onAdd, o
     }
   }
 
-  const visible = status === LOAD_STATUS.SUCCESS ? filterSongs(songs, { ...EMPTY_FILTERS, query }) : [];
+  const visible = status === LOAD_STATUS.SUCCESS ? filterSongs(songs, { ...EMPTY_FILTERS, query: debouncedQuery }, lyricsIndex) : [];
 
   return (
     <Modal title={`Añadir canciones a «${playlistName}»`} onClose={onClose} className="add-songs-dialog">
       <label className="search-field">
-        <span className="visually-hidden">Buscar por título o artista</span>
+        <span className="visually-hidden">Buscar por título, artista o letra</span>
         <Icon name="search" size={18} />
         <input
           type="search"
-          placeholder="Buscar por título o artista"
+          placeholder="Buscar por título, artista o letra"
           value={query}
           autoFocus
           onChange={(event) => setQuery(event.target.value)}

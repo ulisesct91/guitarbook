@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
+import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
+import PlaylistCard from '../components/PlaylistCard.jsx';
 import PlaylistNameDialog from '../components/PlaylistNameDialog.jsx';
 import { usePlaylistList } from '../hooks/usePlaylists.js';
 import { getPlaylistService } from '../services/playlistService.js';
-import { formatSongCount } from '../utils/playlistNavigation.js';
 
 export default function PlaylistsPage() {
   const { status, data: playlists } = usePlaylistList();
   const [creating, setCreating] = useState(false);
+  const [renaming, setRenaming] = useState(null);
   const navigate = useNavigate();
 
   const newPlaylistButton = (
@@ -23,7 +25,7 @@ export default function PlaylistsPage() {
 
   return (
     <>
-      <PageHeader title="Listas" actions={newPlaylistButton} />
+      <PageHeader title="Mis listas" description="Tus colecciones para practicar y tocar en orden." actions={newPlaylistButton} />
       {status === LOAD_STATUS.LOADING && <StatusMessage>Cargando listas…</StatusMessage>}
       {status === LOAD_STATUS.ERROR && (
         <StatusMessage variant="error" title="No se pudieron cargar las listas">
@@ -31,23 +33,32 @@ export default function PlaylistsPage() {
         </StatusMessage>
       )}
       {status === LOAD_STATUS.SUCCESS && playlists.length === 0 && (
-        <StatusMessage title="Todavía no tienes listas">
+        <EmptyState icon="playlists" title="Todavía no tienes listas" action={newPlaylistButton}>
           Agrupa canciones para practicar o tocar en orden: «Para practicar», «Canciones del domingo», «Fáciles»…
-        </StatusMessage>
+        </EmptyState>
       )}
       {status === LOAD_STATUS.SUCCESS && playlists.length > 0 && (
-        <ul className="song-list" aria-label="Listas">
+        <ul className="card-grid" aria-label="Listas">
           {playlists.map((playlist) => (
-            <li key={playlist.id} className="song-list__item">
-              <Link to={`/playlists/${playlist.id}`} className="song-list__link">
-                <span className="song-list__title">{playlist.name}</span>
-                <span className="song-list__artist">{formatSongCount(playlist.songCount)}</span>
-              </Link>
+            <li key={playlist.id}>
+              <PlaylistCard playlist={playlist} onRename={setRenaming} />
             </li>
           ))}
         </ul>
       )}
 
+      {renaming && (
+        <PlaylistNameDialog
+          title="Renombrar lista"
+          initialName={renaming.name}
+          submitLabel="Guardar"
+          onClose={() => setRenaming(null)}
+          onSubmit={async (name) => {
+            await getPlaylistService().renamePlaylist(renaming.id, name);
+            setRenaming(null);
+          }}
+        />
+      )}
       {creating && (
         <PlaylistNameDialog
           title="Nueva lista"

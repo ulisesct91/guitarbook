@@ -13,7 +13,8 @@ async function createSong(page, title, lyrics = '[Estrofa]\nHola mundo') {
 
 test('deleted songs go to the trash and can be restored', async ({ page }) => {
   await createSong(page, 'Para la papelera');
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Eliminar' }).click();
   await expect(page.getByText('Irá a la papelera; puedes restaurarla desde Ajustes.')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await expect(page).toHaveURL(/\/songs$/);
@@ -83,7 +84,8 @@ test('rejects files that are not backups without changing anything', async ({ pa
 
 test('permanently deletes a song from the trash after confirmation', async ({ page }) => {
   await createSong(page, 'Borrar para siempre');
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Eliminar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await expect(page).toHaveURL(/\/songs$/);
 

@@ -5,10 +5,20 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="description" content="Tu cancionero de guitarra: letras con acordes, transposición y diagramas." />
-    <meta name="theme-color" content="#1f6f5c" />
+    <meta name="theme-color" content="#173f35" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>GuitarBook</title>
+    <script>
+      // Apply the saved theme before the first paint (see src/store/appearanceStore.js).
+      try {
+        var theme = (JSON.parse(localStorage.getItem('guitarbook:appearance')) || {}).state?.theme || 'light';
+        var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (error) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

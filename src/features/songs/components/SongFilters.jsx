@@ -1,21 +1,20 @@
-import Icon from '../../../components/ui/Icon.jsx';
-import { EMPTY_FILTERS, hasActiveFilters } from '../services/songFilters.js';
+import { EMPTY_FILTERS, hasActiveFilters, SORT_ORDERS } from '../services/songFilters.js';
+import SongSearchField from './SongSearchField.jsx';
 
-export default function SongFilters({ filters, onChange, categoryOptions, keyOptions }) {
+const SORT_LABELS = {
+  [SORT_ORDERS.TITLE]: 'Título (A–Z)',
+  [SORT_ORDERS.ARTIST]: 'Artista (A–Z)',
+  [SORT_ORDERS.RECENTLY_ADDED]: 'Añadidas recientemente',
+  [SORT_ORDERS.RECENTLY_UPDATED]: 'Modificadas recientemente',
+};
+
+/** `onQueryChange` receives the search text after a pause in typing. */
+export default function SongFilters({ filters, onChange, onQueryChange, categoryOptions, keyOptions }) {
   const update = (changes) => onChange({ ...filters, ...changes });
 
   return (
     <div className="song-filters" role="search">
-      <label className="search-field">
-        <span className="visually-hidden">Buscar por título o artista</span>
-        <Icon name="search" size={18} />
-        <input
-          type="search"
-          placeholder="Buscar por título o artista"
-          value={filters.query}
-          onChange={(event) => update({ query: event.target.value })}
-        />
-      </label>
+      <SongSearchField value={filters.query} onSearch={onQueryChange} />
 
       <div className="song-filters__row">
         <label className="select-field">
@@ -42,6 +41,17 @@ export default function SongFilters({ filters, onChange, categoryOptions, keyOpt
           </select>
         </label>
 
+        <label className="select-field">
+          <span className="visually-hidden">Ordenar por</span>
+          <select value={filters.sort} onChange={(event) => update({ sort: event.target.value })}>
+            {Object.values(SORT_ORDERS).map((sort) => (
+              <option key={sort} value={sort}>
+                {SORT_LABELS[sort]}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <label className="toggle-field">
           <input
             type="checkbox"
@@ -52,7 +62,7 @@ export default function SongFilters({ filters, onChange, categoryOptions, keyOpt
         </label>
 
         {hasActiveFilters(filters) && (
-          <button type="button" className="button button--quiet" onClick={() => onChange(EMPTY_FILTERS)}>
+          <button type="button" className="button button--quiet" onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })}>
             Limpiar filtros
           </button>
         )}
