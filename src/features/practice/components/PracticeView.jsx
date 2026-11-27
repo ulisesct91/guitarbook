@@ -2,13 +2,16 @@ import { useMemo, useRef, useState } from 'react';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import { createChordTransposer, formatChord, isValidKey } from '../../music-engine/index.js';
+import ChordDiagramDialog from '../../chord-library/components/ChordDiagramDialog.jsx';
 import ChordLyrics from '../../songs/components/ChordLyrics.jsx';
 import { useAutoScroll } from '../hooks/useAutoScroll.js';
 import { useFocusMode } from '../hooks/useFocusMode.js';
 import { useSongPreferences } from '../hooks/useSongPreferences.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { DEFAULT_PREFERENCES, formatSemitones, getPracticeKey, scrollPixelsPerSecond } from '../utils/practiceSettings.js';
+import { collectSongChords } from '../utils/songChords.js';
 import PracticeToolbar from './PracticeToolbar.jsx';
+import SongChordsPanel from './SongChordsPanel.jsx';
 
 export default function PracticeView({ song }) {
   const preferencesResult = useSongPreferences(song.id);
@@ -16,16 +19,19 @@ export default function PracticeView({ song }) {
   const rootRef = useRef(null);
   const focus = useFocusMode(rootRef);
   const [scrolling, setScrolling] = useState(false);
+  const [selectedChord, setSelectedChord] = useState(null);
 
   const originalKey = isValidKey(song.original_key) ? song.original_key : null;
   const { transpose_semitones: semitones, notation, font_size: fontSize, scroll_speed: scrollSpeed } = preferences;
   const practiceKey = getPracticeKey(originalKey, semitones, notation);
 
   // Chords are transposed only for display; the stored chords never change.
-  const renderChord = useMemo(() => {
-    const transpose = createChordTransposer(semitones, { originalKey, notation });
-    return (chord) => formatChord(transpose(chord));
-  }, [semitones, originalKey, notation]);
+  const transpose = useMemo(
+    () => createChordTransposer(semitones, { originalKey, notation }),
+    [semitones, originalKey, notation],
+  );
+  const renderChord = useMemo(() => (chord) => formatChord(transpose(chord)), [transpose]);
+  const songChords = useMemo(() => collectSongChords(song.sections, transpose), [song.sections, transpose]);
 
   useWakeLock(scrolling || focus.focused);
   useAutoScroll({
@@ -92,9 +98,12 @@ export default function PracticeView({ song }) {
         )}
       </dl>
 
+      {!focus.focused && <SongChordsPanel chords={songChords} onSelect={setSelectedChord} />}
+
       <ChordLyrics
         sections={song.sections}
         renderChord={renderChord}
+        onChordSelect={(chord) => setSelectedChord(transpose(chord))}
         className="practice__lyrics"
         style={{ '--lyrics-scale': fontSize / 100 }}
       />
@@ -109,6 +118,8 @@ export default function PracticeView({ song }) {
         focused={focus.focused}
         onToggleFocus={focus.focused ? focus.exit : focus.enter}
       />
+
+      {selectedChord && <ChordDiagramDialog chord={selectedChord} onClose={() => setSelectedChord(null)} />}
     </div>
   );
 }

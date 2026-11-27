@@ -63,15 +63,21 @@ export function groupSegmentsForDisplay(segments, getLabel) {
     const label = getLabel(segment);
     if (label) {
       // Chord labels are bold, so each character is wider than in the lyrics.
-      open = { start: segment.start, label, text: segment.text, needed: Math.ceil(label.length * CHORD_WIDTH_FACTOR) + 1 };
+      open = {
+        start: segment.start,
+        label,
+        chords: segment.chords,
+        text: segment.text,
+        needed: Math.ceil(label.length * CHORD_WIDTH_FACTOR) + 1,
+      };
       groups.push(open);
     } else if (open && open.text.length < open.needed) {
       open.text += segment.text;
     } else {
       open = null;
-      groups.push({ start: segment.start, label: '', text: segment.text });
+      groups.push({ start: segment.start, label: '', chords: [], text: segment.text });
     }
   }
 
-  return groups.map(({ start, label, text }) => ({ start, label, text }));
+  return groups.map(({ start, label, chords, text }) => ({ start, label, chords, text }));
 }

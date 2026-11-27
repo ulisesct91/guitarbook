@@ -1,0 +1,221 @@
+/* Chord diagrams */
+
+.chord-diagram {
+  display: block;
+  color: var(--color-text);
+}
+
+.chord-diagram--small {
+  width: 5.5rem;
+}
+
+.chord-diagram--medium {
+  width: 8rem;
+}
+
+.chord-diagram--large {
+  width: min(13rem, 70vw);
+  margin: 0 auto;
+}
+
+.chord-diagram__line {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+.chord-diagram__nut {
+  fill: var(--color-text);
+}
+
+.chord-diagram__base-fret {
+  fill: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.chord-diagram__muted {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chord-diagram__open {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.4;
+}
+
+.chord-diagram__dot {
+  fill: var(--color-accent);
+}
+
+.chord-diagram__finger {
+  fill: var(--color-on-accent);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* Voicing lists */
+
+.chord-voicings__note {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.chord-voicings__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chord-voicings__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.chord-voicings__caption {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.chord-voicings__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.icon-flip {
+  display: inline-flex;
+  transform: scaleX(-1);
+}
+
+@media (min-width: 768px) {
+  .chord-diagram-dialog {
+    max-width: 22rem;
+  }
+}
+
+/* Chords tapped in the lyrics */
+
+.chord-button {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chord-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Song chords overview in practice mode */
+
+.song-chords {
+  margin-bottom: var(--space-4);
+}
+
+.song-chords__summary {
+  width: fit-content;
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.song-chords__list {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0 0 var(--space-2);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.song-chords__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 6.5rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.song-chords__item:hover {
+  border-color: var(--color-text-muted);
+}
+
+.song-chords__name {
+  color: var(--color-chord);
+  font-weight: 700;
+}
+
+.song-chords__missing {
+  display: flex;
+  align-items: center;
+  min-height: 5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+/* Chord library page */
+
+.chord-search {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.chord-search__field {
+  flex: 1;
+  max-width: 24rem;
+}
+
+.chord-search .button {
+  margin-top: 1.6rem;
+}
+
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.chord-page__title {
+  margin: var(--space-6) 0 var(--space-3);
+  color: var(--color-chord);
+  font-size: 1.75rem;
+}
+
+.chord-voicings__count {
+  display: block;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.chord-voicings--carousel .chord-voicings__caption {
+  min-width: 10rem;
+}

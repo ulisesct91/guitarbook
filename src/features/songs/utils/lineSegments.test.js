@@ -48,7 +48,7 @@ describe('groupSegmentsForDisplay', () => {
     const lyrics = 'By now you should';
     const segments = buildLineSegments(lyrics, [quality('a', 0, 'E', 'm7')]);
     const groups = groupSegmentsForDisplay(segments, labelOf);
-    expect(groups[0]).toEqual({ start: 0, label: 'Em7', text: 'By now' });
+    expect(groups[0]).toEqual({ start: 0, label: 'Em7', chords: [segments[0].chords[0]], text: 'By now' });
     expect(groups.map((g) => g.text).join('')).toBe(lyrics);
   });
 

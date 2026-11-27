@@ -1,4 +1,4 @@
-import { Chord } from 'tonal';
+import { Chord, Interval } from 'tonal';
 import { normalizeAccidentals } from '../utils/pitch.js';
 
 // Root, then the quality suffix, then an optional "/bass". The lazy suffix lets
@@ -35,6 +35,17 @@ export function isKnownQuality(quality) {
 /** True for minor, diminished and half-diminished qualities (m, m7, dim, m7b5...). */
 export function hasMinorThird(quality) {
   return getChordType(quality)?.intervals.includes('3m') ?? false;
+}
+
+/**
+ * Semitone offsets from the root (0-11, without repeats) of the notes a
+ * quality contains, e.g. "m7" -> [0, 3, 7, 10]. Compound intervals fold into
+ * one octave (a 9th is 2), which is what matters for guitar voicings.
+ */
+export function getQualityIntervals(quality) {
+  const type = getChordType(quality);
+  if (!type) throw new ChordParseError(`C${quality}`, `unknown chord quality "${quality}"`);
+  return [...new Set(type.intervals.map((interval) => Interval.semitones(interval) % 12))];
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ChordParseError, hasMinorThird, isKnownQuality, isValidChord, parseChord, tryParseChord } from './chordParser.js';
+import { ChordParseError, hasMinorThird, isKnownQuality, isValidChord, parseChord, tryParseChord, getQualityIntervals } from './chordParser.js';
 import { formatChord } from './chordFormatter.js';
 
 describe('parseChord', () => {
@@ -89,5 +89,24 @@ describe('formatChord', () => {
 
   it('requires a root', () => {
     expect(() => formatChord({ quality: 'm' })).toThrow(TypeError);
+  });
+});
+
+describe('getQualityIntervals', () => {
+  it.each([
+    ['', [0, 4, 7]],
+    ['m', [0, 3, 7]],
+    ['m7', [0, 3, 7, 10]],
+    ['maj7', [0, 4, 7, 11]],
+    ['dim', [0, 3, 6]],
+    ['sus4', [0, 5, 7]],
+    ['add9', [0, 2, 4, 7]],
+    ['mi', [0, 3, 7]],
+  ])('"%s" -> %j', (quality, expected) => {
+    expect([...getQualityIntervals(quality)].sort((a, b) => a - b)).toEqual(expected);
+  });
+
+  it('rejects unknown qualities', () => {
+    expect(() => getQualityIntervals('xyz')).toThrow();
   });
 });

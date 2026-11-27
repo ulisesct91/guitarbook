@@ -30,6 +30,8 @@ export function useFocusMode(elementRef) {
       if (!document.fullscreenElement) setFocused(false);
     };
     const onKeyDown = (event) => {
+      // Escape inside an open dialog only closes the dialog.
+      if (document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape' && !document.fullscreenElement) setFocused(false);
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
