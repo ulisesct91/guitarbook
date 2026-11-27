@@ -1,5 +1,5 @@
+import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { createDatabase, SYNC_STATUS } from '../../../infrastructure/database/db.js';
 import { createSongService, SongNotFoundError, VersionConflictError } from './songService.js';
 import { SongValidationError } from './songModel.js';
@@ -37,7 +37,7 @@ let db;
 let service;
 
 beforeEach(() => {
-  db = createDatabase(`test-${crypto.randomUUID()}`, { indexedDB: new IDBFactory(), IDBKeyRange });
+  db = createDatabase(`test-${crypto.randomUUID()}`);
   service = createSongService({ db, now: createClock() });
 });
 
@@ -256,15 +256,58 @@ describe('soft deletion', () => {
   });
 });
 
+describe('observing songs', () => {
+  function collect(observable) {
+    const values = [];
+    const waiters = [];
+    const subscription = observable.subscribe({
+      next: (value) => {
+        values.push(value);
+        waiters.splice(0).forEach((resolve) => resolve());
+      },
+      error: (error) => {
+        throw error;
+      },
+    });
+    const waitFor = async (predicate) => {
+      while (!predicate(values.at(-1))) await new Promise((resolve) => waiters.push(resolve));
+      return values.at(-1);
+    };
+    return { waitFor, unsubscribe: () => subscription.unsubscribe() };
+  }
+
+  it('emits the song list again after changes', async () => {
+    const list = collect(service.observeSongList());
+    await list.waitFor((songs) => Array.isArray(songs) && songs.length === 0);
+
+    const song = await service.createSong({ title: 'Silence' });
+    await list.waitFor((songs) => songs?.length === 1);
+
+    await service.setFavorite(song.id, true);
+    const [updated] = await list.waitFor((songs) => songs?.[0]?.is_favorite === true);
+    expect(updated.version).toBe(2);
+    list.unsubscribe();
+  });
+
+  it('emits a single song with content, and null once deleted', async () => {
+    const created = await service.createSong({ title: 'Silence', sections: sampleSections() });
+    const song = collect(service.observeSong(created.id));
+    expect(await song.waitFor((value) => value?.id === created.id)).toEqual(created);
+
+    await service.deleteSong(created.id);
+    expect(await song.waitFor((value) => value === null)).toBeNull();
+    song.unsubscribe();
+  });
+});
+
 describe('persistence', () => {
   it('keeps songs after the database is closed and reopened', async () => {
-    const indexedDB = new IDBFactory();
     const name = `persist-${crypto.randomUUID()}`;
-    const first = createDatabase(name, { indexedDB, IDBKeyRange });
+    const first = createDatabase(name);
     const created = await createSongService({ db: first }).createSong({ title: 'Silence', sections: sampleSections() });
     first.close();
 
-    const reopened = createDatabase(name, { indexedDB, IDBKeyRange });
+    const reopened = createDatabase(name);
     expect(await createSongService({ db: reopened }).getSong(created.id)).toEqual(created);
     await reopened.delete();
   });

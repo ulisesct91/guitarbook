@@ -8,6 +8,9 @@
   --color-accent-soft: #e3f0ec;
   --color-chord: #b3541e;
   --color-focus: #2f7de1;
+  --color-danger: #c0392b;
+  --color-favorite: #c98a00;
+  --color-on-accent: #ffffff;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -37,6 +40,9 @@
     --color-accent-soft: #1d332d;
     --color-chord: #f0a06a;
     --color-focus: #7ab0ff;
+    --color-danger: #f07167;
+    --color-favorite: #f5c542;
+    --color-on-accent: #0e1a16;
   }
 }
 
@@ -50,6 +56,9 @@
   --color-accent-soft: #1d332d;
   --color-chord: #f0a06a;
   --color-focus: #7ab0ff;
+  --color-danger: #f07167;
+  --color-favorite: #f5c542;
+  --color-on-accent: #0e1a16;
   color-scheme: dark;
 }
 

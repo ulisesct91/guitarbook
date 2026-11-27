@@ -25,12 +25,11 @@ function defineSchema(db) {
 }
 
 /**
- * @param {string} [name]
- * @param {{ indexedDB?: IDBFactory, IDBKeyRange?: typeof IDBKeyRange }} [options]
- *   Allows tests to inject an in-memory IndexedDB implementation.
+ * Tests use separate database names with the global fake-indexeddb; injecting
+ * an IndexedDB implementation through Dexie options breaks liveQuery.
  */
-export function createDatabase(name = DATABASE_NAME, options = {}) {
-  const db = new Dexie(name, options);
+export function createDatabase(name = DATABASE_NAME) {
+  const db = new Dexie(name);
   defineSchema(db);
   return db;
 }

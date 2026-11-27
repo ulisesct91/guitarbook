@@ -1,3 +1,4 @@
+import { liveQuery } from 'dexie';
 import { getDatabase, SYNC_STATUS } from '../../../infrastructure/database/db.js';
 import { createId as defaultCreateId } from '../../../utils/createId.js';
 import { normalizeSongContent, normalizeSongMetadata } from './songModel.js';
@@ -187,9 +188,20 @@ export function createSongService({
     return getSong(id);
   }
 
+  /** Observables re-emit whenever the underlying records change, also across tabs. */
+  function observeSongList(options) {
+    return liveQuery(() => listSongs(options));
+  }
+
+  function observeSong(id, options) {
+    return liveQuery(() => getSong(id, options));
+  }
+
   return {
     getSong,
     listSongs,
+    observeSong,
+    observeSongList,
     createSong,
     updateSongMetadata,
     saveSongContent,
