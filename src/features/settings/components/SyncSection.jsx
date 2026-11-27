@@ -29,7 +29,8 @@ export default function SyncSection() {
 function getSignInErrorMessage(error) {
   if (error?.status === 429) return 'Has pedido varios enlaces seguidos. Espera un minuto y vuelve a intentarlo.';
   if (!navigator.onLine) return 'Sin conexión. Conéctate a internet para recibir el enlace.';
-  return 'No se pudo enviar el enlace. Revisa el email e inténtalo de nuevo.';
+  const detail = error?.message ? ` (${error.message})` : '';
+  return `No se pudo enviar el enlace. Revisa el email e inténtalo de nuevo.${detail}`;
 }
 
 function SignInForm() {
