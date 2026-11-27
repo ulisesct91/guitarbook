@@ -13,6 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "@tombatossals/chords-db": "^0.5.1",
     "@tonaljs/chord": "^6.7.0",
     "@tonaljs/interval": "^5.2.0",
@@ -21,9 +22,11 @@
     "dexie": "^4.4.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.3"
+    "react-router": "^8.5.3",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@vitejs/plugin-react": "^6.3.0",

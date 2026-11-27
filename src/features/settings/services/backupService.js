@@ -228,18 +228,6 @@ export function createBackupService({
     await db.song_preferences.put({ ...stored, ...preferences, song_id: songId, updated_at: now(), sync_status: SYNC_STATUS.PENDING });
   }
 
-  function withNewIds(sections) {
-    return sections.map((section) => ({
-      ...section,
-      id: createId(),
-      lines: section.lines.map((line) => ({
-        ...line,
-        id: createId(),
-        chords: line.chords.map((chord) => ({ ...chord, id: createId() })),
-      })),
-    }));
-  }
-
   /**
    * Restores a parsed backup in one transaction: if anything fails, nothing
    * changes. Songs are re-classified inside the transaction so edits made
@@ -267,16 +255,15 @@ export function createBackupService({
         } else if (conflictResolution === CONFLICT_RESOLUTIONS.USE_BACKUP) {
           // A newer version number keeps optimistic concurrency and sync consistent.
           const version = Math.max(local.version, incoming.version) + 1;
-          await songService.writeSongAggregate({ ...incoming, version, updated_at: now() }, incoming.sections);
+          await songService.writeSongAggregate({ ...incoming, version, updated_at: now() }, incoming.sections, {
+            syncedVersion: local.synced_version ?? null,
+          });
           await writePreferences(incoming.id, incoming.preferences);
           summary.replaced += 1;
         } else {
-          const id = createId();
-          const timestamp = now();
-          await songService.writeSongAggregate(
-            { ...incoming, id, title: `${incoming.title} (copia)`, version: 1, created_at: timestamp, updated_at: timestamp },
-            withNewIds(incoming.sections),
-          );
+          const id = await songService.copySongAggregate(incoming, incoming.sections, {
+            title: `${incoming.title} (copia)`,
+          });
           await writePreferences(id, incoming.preferences);
           summary.copied += 1;
         }

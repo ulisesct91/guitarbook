@@ -80,3 +80,27 @@ test('rejects files that are not backups without changing anything', async ({ pa
   await expect(page.getByText('Ese archivo no es una copia de seguridad de GuitarBook.')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('permanently deletes a song from the trash after confirmation', async ({ page }) => {
+  await createSong(page, 'Borrar para siempre');
+  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
+  await expect(page).toHaveURL(/\/songs$/);
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Eliminar definitivamente Borrar para siempre' }).click();
+  const confirm = page.getByRole('dialog', { name: '¿Eliminar «Borrar para siempre» para siempre?' });
+  await expect(confirm.getByText('Se borrará de este y de todos tus dispositivos. No se puede deshacer.')).toBeVisible();
+  await confirm.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('list', { name: 'Canciones eliminadas' }).getByText('Borrar para siempre')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Eliminar definitivamente Borrar para siempre' }).click();
+  await confirm.getByRole('button', { name: 'Eliminar para siempre' }).click();
+  await expect(page.getByText('La papelera está vacía.')).toBeVisible();
+});
+
+test('explains that sync is optional when it is not configured', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Sincronización' })).toBeVisible();
+  await expect(page.getByText(/La sincronización entre dispositivos no está configurada/)).toBeVisible();
+});

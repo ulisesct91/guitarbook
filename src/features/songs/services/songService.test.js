@@ -283,6 +283,47 @@ describe('writeSongAggregate', () => {
   });
 });
 
+describe('permanent deletion', () => {
+  it('only deletes songs that are in the trash', async () => {
+    const song = await service.createSong({ title: 'Active' });
+    await expect(service.purgeSong(song.id)).rejects.toThrow(/trash/);
+    expect(await service.getSong(song.id)).not.toBeNull();
+  });
+
+  it('removes a never-synced song and all its content at once', async () => {
+    const song = await service.createSong({ title: 'Local', sections: sampleSections() });
+    await service.deleteSong(song.id);
+    await service.purgeSong(song.id);
+    expect(await db.songs.get(song.id)).toBeUndefined();
+    expect(await db.song_lines.where('song_id').equals(song.id).count()).toBe(0);
+    expect(await db.chord_events.where('song_id').equals(song.id).count()).toBe(0);
+  });
+
+  it('keeps a hidden tombstone for synced songs until the cloud confirms', async () => {
+    const song = await service.createSong({ title: 'Synced', sections: sampleSections() });
+    await db.songs.update(song.id, { synced_version: 1, sync_status: SYNC_STATUS.SYNCED });
+    await service.deleteSong(song.id);
+    await service.purgeSong(song.id);
+    expect(await db.songs.get(song.id)).toMatchObject({ sync_status: SYNC_STATUS.PENDING, purged_at: expect.any(String) });
+    expect(await db.song_lines.where('song_id').equals(song.id).count()).toBe(0);
+    expect(await service.getSong(song.id, { includeDeleted: true })).toBeNull();
+    expect(await service.listSongs({ includeDeleted: true })).toEqual([]);
+    await expect(service.restoreSong(song.id)).rejects.toThrow(SongNotFoundError);
+  });
+});
+
+describe('copySongAggregate', () => {
+  it('stores a copy with new ids for the song and all its content', async () => {
+    const song = await service.createSong({ title: 'Original', sections: sampleSections() });
+    const copyId = await service.copySongAggregate(song, song.sections, { title: 'Copy' });
+    const copy = await service.getSong(copyId);
+    expect(copy).toMatchObject({ title: 'Copy', version: 1, synced_version: null, sync_status: SYNC_STATUS.PENDING });
+    const ids = (s) => s.sections.flatMap((section) => [section.id, ...section.lines.flatMap((line) => [line.id, ...line.chords.map((c) => c.id)])]);
+    expect(ids(copy).some((id) => ids(song).includes(id))).toBe(false);
+    expect(copy.sections[0].lines[0].chords.map((chord) => chord.root)).toEqual(['A', 'G']);
+  });
+});
+
 describe('observing songs', () => {
   function collect(observable) {
     const values = [];

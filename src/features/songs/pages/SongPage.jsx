@@ -11,6 +11,7 @@ import SongLoadState from '../components/SongLoadState.jsx';
 import { getSongErrorMessage } from '../components/songLabels.js';
 import { useSong } from '../hooks/useSongs.js';
 import { getSongService } from '../services/songService.js';
+import { SYNC_STATUS } from '../../../infrastructure/database/db.js';
 
 export default function SongPage() {
   const { id } = useParams();
@@ -51,6 +52,18 @@ function SongDetail({ song }) {
       <PageHeader title={song.title} description={song.artist} backTo="/songs" backLabel="Canciones" actions={actions} />
 
       {deleteError && <StatusMessage variant="error">{getSongErrorMessage(deleteError)}</StatusMessage>}
+      {song.sync_status === SYNC_STATUS.CONFLICT && (
+        <StatusMessage
+          title="Esta canción también cambió en otro dispositivo"
+          action={
+            <Link to="/settings" className="button">
+              Elegir versión
+            </Link>
+          }
+        >
+          Ves la versión de este dispositivo. Ninguna se sobrescribe hasta que elijas.
+        </StatusMessage>
+      )}
 
       <PracticeView song={song} />
 

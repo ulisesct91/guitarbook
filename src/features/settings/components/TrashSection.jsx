@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import { useDeletedSongs } from '../../songs/hooks/useSongs.js';
@@ -10,6 +11,21 @@ export default function TrashSection() {
   const { status, data: songs } = useDeletedSongs();
   const [restoreError, setRestoreError] = useState(null);
   const [restored, setRestored] = useState(null);
+  const [purging, setPurging] = useState(null);
+  const [purgeState, setPurgeState] = useState({ busy: false, failed: null });
+
+  const purge = async () => {
+    setPurgeState({ busy: true, failed: null });
+    try {
+      await getSongService().purgeSong(purging.id);
+      setPurging(null);
+      setPurgeState({ busy: false, failed: null });
+    } catch (error) {
+      console.error(error);
+      setPurgeState({ busy: false, failed: purging.title });
+      setPurging(null);
+    }
+  };
 
   const restore = async (song) => {
     setRestoreError(null);
@@ -32,6 +48,7 @@ export default function TrashSection() {
       {status === LOAD_STATUS.LOADING && <StatusMessage>Cargando…</StatusMessage>}
       {status === LOAD_STATUS.ERROR && <StatusMessage variant="error">No se pudo abrir la papelera.</StatusMessage>}
       {restoreError && <StatusMessage variant="error">No se pudo restaurar «{restoreError}».</StatusMessage>}
+      {purgeState.failed && <StatusMessage variant="error">No se pudo eliminar «{purgeState.failed}».</StatusMessage>}
       {restored && (
         <StatusMessage>
           «{restored.title}» vuelve a estar en tu biblioteca. <Link to={`/songs/${restored.id}`}>Abrir</Link>
@@ -51,13 +68,33 @@ export default function TrashSection() {
                     {song.artist ? `${song.artist} · ` : ''}Eliminada el {formatDateTime(song.deleted_at)}
                   </span>
                 </span>
-                <button type="button" className="button" onClick={() => restore(song)} aria-label={`Restaurar ${song.title}`}>
-                  Restaurar
-                </button>
+                <span className="trash-list__actions">
+                  <button type="button" className="button" onClick={() => restore(song)} aria-label={`Restaurar ${song.title}`}>
+                    Restaurar
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--danger-quiet"
+                    onClick={() => setPurging(song)}
+                    aria-label={`Eliminar definitivamente ${song.title}`}
+                  >
+                    Eliminar
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
         ))}
+      <ConfirmDialog
+        open={Boolean(purging)}
+        title={`¿Eliminar «${purging?.title ?? ''}» para siempre?`}
+        description="Se borrará de este y de todos tus dispositivos. No se puede deshacer."
+        confirmLabel="Eliminar para siempre"
+        destructive
+        busy={purgeState.busy}
+        onConfirm={purge}
+        onCancel={() => setPurging(null)}
+      />
     </section>
   );
 }

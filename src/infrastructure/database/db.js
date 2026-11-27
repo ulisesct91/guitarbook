@@ -5,6 +5,8 @@ export const DATABASE_NAME = 'guitarbook';
 export const SYNC_STATUS = Object.freeze({
   PENDING: 'pending',
   SYNCED: 'synced',
+  /** Changed both here and on another device; waiting for the user's decision. */
+  CONFLICT: 'conflict',
 });
 
 /**
@@ -21,6 +23,15 @@ function defineSchema(db) {
     playlists: 'id, user_id, name, updated_at, deleted_at, sync_status',
     playlist_songs: '[playlist_id+song_id], playlist_id, song_id',
     song_preferences: 'song_id',
+  });
+
+  // v2 – cloud sync: conflicts awaiting a decision, sync cursors/owner, and
+  // pending preferences. Songs gain synced_version and purged_at (not indexed,
+  // so existing rows need no upgrade).
+  db.version(2).stores({
+    song_preferences: 'song_id, sync_status',
+    sync_conflicts: 'song_id',
+    sync_state: 'key',
   });
 }
 

@@ -90,7 +90,7 @@ export function createSongService({
 
   async function loadSongForWrite(id, expectedVersion, { allowDeleted = false } = {}) {
     const song = await db.songs.get(id);
-    if (!song || (song.deleted_at && !allowDeleted)) throw new SongNotFoundError(id);
+    if (!song || song.purged_at || (song.deleted_at && !allowDeleted)) throw new SongNotFoundError(id);
     if (expectedVersion !== undefined && expectedVersion !== song.version) {
       throw new VersionConflictError(id, expectedVersion, song.version);
     }
@@ -114,7 +114,7 @@ export function createSongService({
   async function getSong(id, { includeDeleted = false } = {}) {
     return db.transaction('r', db.songs, ...contentTables, async () => {
       const song = await db.songs.get(id);
-      if (!song || (song.deleted_at && !includeDeleted)) return null;
+      if (!song || song.purged_at || (song.deleted_at && !includeDeleted)) return null;
       return { ...song, sections: await readContent(id) };
     });
   }
@@ -122,7 +122,7 @@ export function createSongService({
   async function listSongs({ includeDeleted = false } = {}) {
     const songs = await db.songs.toArray();
     return songs
-      .filter((song) => includeDeleted || !song.deleted_at)
+      .filter((song) => !song.purged_at && (includeDeleted || !song.deleted_at))
       .sort((a, b) => titleCollator.compare(a.title, b.title));
   }
 
@@ -138,6 +138,8 @@ export function createSongService({
       created_at: timestamp,
       updated_at: timestamp,
       deleted_at: null,
+      synced_version: null,
+      purged_at: null,
       sync_status: SYNC_STATUS.PENDING,
     };
 
@@ -194,7 +196,7 @@ export function createSongService({
    * timestamps are kept, and the song is marked pending for sync. Runs
    * inside the caller's transaction when there is one.
    */
-  async function writeSongAggregate(record, sections) {
+  async function writeSongAggregate(record, sections, { syncStatus = SYNC_STATUS.PENDING, syncedVersion } = {}) {
     const metadata = normalizeSongMetadata(Object.fromEntries(EDITABLE_SONG_FIELDS.map((field) => [field, record[field]])));
     const content = normalizeSongContent(sections, createId);
     const song = {
@@ -205,13 +207,71 @@ export function createSongService({
       created_at: record.created_at,
       updated_at: record.updated_at,
       deleted_at: record.deleted_at ?? null,
-      sync_status: SYNC_STATUS.PENDING,
+      synced_version: syncedVersion === undefined ? (record.synced_version ?? null) : syncedVersion,
+      purged_at: null,
+      sync_status: syncStatus,
     };
     await inWriteTransaction(async () => {
       await db.songs.put(song);
       await writeContent(song.id, content);
     });
     return song;
+  }
+
+  /**
+   * Stores a copy of a song under new ids (song, sections, lines, chords), as
+   * a new song that has never been synced. Returns the new song's id.
+   */
+  async function copySongAggregate(record, sections, overrides = {}) {
+    const timestamp = now();
+    const id = createId();
+    const copiedSections = sections.map((section) => ({
+      ...section,
+      id: createId(),
+      lines: section.lines.map((line) => ({
+        ...line,
+        id: createId(),
+        chords: line.chords.map((chord) => ({ ...chord, id: createId() })),
+      })),
+    }));
+    await writeSongAggregate(
+      { ...record, id, version: 1, created_at: timestamp, updated_at: timestamp, ...overrides },
+      copiedSections,
+      { syncedVersion: null },
+    );
+    return id;
+  }
+
+  /** Removes every local trace of a song (no tombstone). */
+  async function removeSongLocally(id) {
+    await db.transaction('rw', db.songs, ...contentTables, db.song_preferences, db.playlist_songs, async () => {
+      await Promise.all(contentTables.map((table) => table.where('song_id').equals(id).delete()));
+      await db.song_preferences.delete(id);
+      await db.playlist_songs.where('song_id').equals(id).delete();
+      await db.songs.delete(id);
+    });
+  }
+
+  /**
+   * Permanently deletes a song from the trash, only on the user's explicit
+   * request. A song that was never uploaded is removed at once; a synced
+   * one keeps a local tombstone until the deletion reaches the cloud, so it
+   * cannot come back from another device.
+   */
+  async function purgeSong(id) {
+    const song = await db.songs.get(id);
+    if (!song || song.purged_at) return;
+    if (!song.deleted_at) throw new Error('Only songs in the trash can be deleted permanently');
+    if (song.synced_version === null || song.synced_version === undefined) {
+      await removeSongLocally(id);
+      return;
+    }
+    await db.transaction('rw', db.songs, ...contentTables, db.song_preferences, db.playlist_songs, async () => {
+      await Promise.all(contentTables.map((table) => table.where('song_id').equals(id).delete()));
+      await db.song_preferences.delete(id);
+      await db.playlist_songs.where('song_id').equals(id).delete();
+      await db.songs.put({ ...song, purged_at: now(), sync_status: SYNC_STATUS.PENDING });
+    });
   }
 
   /** Observables re-emit whenever the underlying records change, also across tabs. */
@@ -234,7 +294,10 @@ export function createSongService({
     setFavorite,
     deleteSong,
     restoreSong,
+    purgeSong,
     writeSongAggregate,
+    copySongAggregate,
+    removeSongLocally,
   };
 }
 
