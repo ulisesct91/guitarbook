@@ -36,7 +36,7 @@ Los cambios futuros del esquema llegarán como nuevos archivos en
 
 En **Authentication → URL Configuration**:
 
-- **Site URL**: la dirección donde publiques la app (por ejemplo `https://guitarbook.tudominio.com`).
+- **Site URL**: la dirección donde publiques la app (por ejemplo `https://guitarbook.vercel.app`; ver `docs/deploy.md`).
 - **Redirect URLs**: añade también `http://localhost:5173/**` para desarrollo.
 
 El proveedor **Email** viene activado por defecto. El enlace mágico usa la
