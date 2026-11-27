@@ -12,7 +12,7 @@ export const AUTH_STATUS = Object.freeze({
 
 /**
  * Account and cloud sync state. `controller` holds the actions once the sync
- * module has loaded (sendMagicLink, signOut, syncNow, listConflicts,
+ * module has loaded (sendMagicLink, verifyEmailCode, signOut, syncNow, listConflicts,
  * resolveConflict); it stays null when sync is unavailable.
  */
 export const useSyncStore = create(() => ({

@@ -81,3 +81,26 @@ recibir el enlace por email.
   dispositivos.
 - Un dispositivo queda asociado a la primera cuenta con la que sincroniza;
   si entras con otra, la sincronización se pausa para no mezclar canciones.
+
+## Inicio de sesión con código (necesario en iPhone)
+
+En iPhone, una app añadida a la pantalla de inicio tiene su propio almacenamiento,
+y los enlaces del correo siempre se abren en el navegador: la sesión quedaría
+iniciada en Safari/Chrome y no en la app. Por eso GuitarBook también acepta el
+código de un solo uso que Supabase genera junto con el enlace.
+
+Para que el correo muestre el código:
+
+1. Supabase → **Authentication → Email Templates → Magic Link**.
+2. Añade `{{ .Token }}` al cuerpo, por ejemplo:
+
+   ```html
+   <h2>Tu código para GuitarBook</h2>
+   <p style="font-size:28px;letter-spacing:6px"><strong>{{ .Token }}</strong></p>
+   <p>O inicia sesión con este enlace: <a href="{{ .ConfirmationURL }}">Entrar</a></p>
+   ```
+
+3. Guarda. Haz lo mismo en la plantilla **Confirm signup** (es la que recibe la
+   primera vez un email nuevo).
+
+El enlace sigue funcionando en el navegador; el código sirve en cualquier sitio.

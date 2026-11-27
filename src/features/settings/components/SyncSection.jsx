@@ -27,19 +27,30 @@ export default function SyncSection() {
 }
 
 function getSignInErrorMessage(error) {
-  if (error?.status === 429) return 'Has pedido varios enlaces seguidos. Espera un minuto y vuelve a intentarlo.';
-  if (!navigator.onLine) return 'Sin conexión. Conéctate a internet para recibir el enlace.';
+  if (error?.status === 429) return 'Has pedido varios correos seguidos. Espera un minuto y vuelve a intentarlo.';
+  if (!navigator.onLine) return 'Sin conexión. Conéctate a internet para iniciar sesión.';
   const detail = error?.message ? ` (${error.message})` : '';
-  return `No se pudo enviar el enlace. Revisa el email e inténtalo de nuevo.${detail}`;
+  return `No se pudo enviar el correo. Revisa el email e inténtalo de nuevo.${detail}`;
 }
+
+function getCodeErrorMessage(error) {
+  if (!navigator.onLine) return 'Sin conexión. Conéctate a internet para iniciar sesión.';
+  if (error?.status === 403 || error?.status === 400 || /expired|invalid/i.test(error?.message ?? '')) {
+    return 'El código no es válido o caducó. Revisa el último correo o pide uno nuevo.';
+  }
+  const detail = error?.message ? ` (${error.message})` : '';
+  return `No se pudo iniciar sesión.${detail}`;
+}
+
+const CODE_PATTERN = /^\d{6,10}$/;
 
 function SignInForm() {
   const controller = useSyncStore((state) => state.controller);
   const [email, setEmail] = useState('');
   const [state, setState] = useState({ status: 'idle', error: null });
 
-  async function submit(event) {
-    event.preventDefault();
+  async function sendEmail(event) {
+    event?.preventDefault();
     setState({ status: 'sending', error: null });
     try {
       await controller.sendMagicLink(email.trim());
@@ -50,35 +61,100 @@ function SignInForm() {
     }
   }
 
+  if (state.status === 'sent') {
+    return (
+      <CodeForm
+        email={email.trim()}
+        onResend={sendEmail}
+        onChangeEmail={() => setState({ status: 'idle', error: null })}
+      />
+    );
+  }
+
   return (
     <>
       <p className="settings-section__text">
         Inicia sesión para tener tus canciones en todos tus dispositivos. Sin conexión todo sigue funcionando y se sincroniza
         al volver.
       </p>
-      {state.status === 'sent' ? (
-        <StatusMessage title="Revisa tu correo">
-          Te enviamos un enlace a {email.trim()}. Ábrelo en este dispositivo para iniciar sesión.
-        </StatusMessage>
-      ) : (
-        <form className="sign-in-form" onSubmit={submit}>
-          <div className="form-field sign-in-form__field">
-            <label htmlFor="sign-in-email">Email</label>
-            <input
-              id="sign-in-email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </div>
-          <button type="submit" className="button button--primary" disabled={!controller || state.status === 'sending'}>
-            {state.status === 'sending' ? 'Enviando…' : 'Enviar enlace'}
-          </button>
-        </form>
-      )}
+      <form className="sign-in-form" onSubmit={sendEmail}>
+        <div className="form-field sign-in-form__field">
+          <label htmlFor="sign-in-email">Email</label>
+          <input
+            id="sign-in-email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+        <button type="submit" className="button button--primary" disabled={!controller || state.status === 'sending'}>
+          {state.status === 'sending' ? 'Enviando…' : 'Continuar'}
+        </button>
+      </form>
       {state.error && <StatusMessage variant="error">{getSignInErrorMessage(state.error)}</StatusMessage>}
+    </>
+  );
+}
+
+/** Second step: type the code from the email (works inside the home-screen app), or open the link. */
+function CodeForm({ email, onResend, onChangeEmail }) {
+  const controller = useSyncStore((state) => state.controller);
+  const [code, setCode] = useState('');
+  const [state, setState] = useState({ status: 'idle', error: null });
+  const cleanCode = code.replace(/\D/g, '');
+
+  async function verify(event) {
+    event.preventDefault();
+    setState({ status: 'verifying', error: null });
+    try {
+      await controller.verifyEmailCode(email, cleanCode);
+      // The auth listener switches this section to the signed-in panel.
+    } catch (error) {
+      console.error(error);
+      setState({ status: 'idle', error });
+    }
+  }
+
+  return (
+    <>
+      <p className="settings-section__text">
+        Te enviamos un correo a <strong>{email}</strong>. Escribe aquí el código que contiene, o abre el enlace en este
+        dispositivo.
+      </p>
+      <form className="sign-in-form" onSubmit={verify}>
+        <div className="form-field sign-in-form__field">
+          <label htmlFor="sign-in-code">Código del correo</label>
+          <input
+            id="sign-in-code"
+            className="sign-in-form__code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9 ]*"
+            maxLength={12}
+            required
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+        </div>
+        <button
+          type="submit"
+          className="button button--primary"
+          disabled={!CODE_PATTERN.test(cleanCode) || state.status === 'verifying'}
+        >
+          {state.status === 'verifying' ? 'Entrando…' : 'Entrar'}
+        </button>
+      </form>
+      {state.error && <StatusMessage variant="error">{getCodeErrorMessage(state.error)}</StatusMessage>}
+      <div className="settings-section__actions">
+        <button type="button" className="button button--quiet" onClick={() => onResend()}>
+          Enviar otro correo
+        </button>
+        <button type="button" className="button button--quiet" onClick={onChangeEmail}>
+          Usar otro email
+        </button>
+      </div>
     </>
   );
 }

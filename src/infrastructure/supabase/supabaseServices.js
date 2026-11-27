@@ -61,6 +61,15 @@ export function createAuthService(client) {
       });
       if (error) throw error;
     },
+    /**
+     * Signs in with the 6-digit code from the same email. Needed on iPhone:
+     * an app added to the home screen has its own storage, and email links
+     * always open in the browser instead.
+     */
+    async verifyEmailCode(email, token) {
+      const { error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+      if (error) throw error;
+    },
     async signOut() {
       // Local scope: other devices stay signed in.
       const { error } = await client.auth.signOut({ scope: 'local' });
