@@ -3,6 +3,7 @@ import {
   KEY_MODES,
   KeyParseError,
   formatKey,
+  getDiatonicChords,
   isValidKey,
   listKeys,
   parseKey,
@@ -78,6 +79,22 @@ describe('semitonesBetweenKeys', () => {
     for (const key of listKeys(KEY_MODES.MAJOR)) {
       expect(transposeKey('G', semitonesBetweenKeys('G', key))).toBe(key);
     }
+  });
+});
+
+describe('getDiatonicChords', () => {
+  it('returns the triads of major keys', () => {
+    expect(getDiatonicChords('G')).toEqual(['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#dim']);
+    expect(getDiatonicChords('Eb')).toEqual(['Eb', 'Fm', 'Gm', 'Ab', 'Bb', 'Cm', 'Ddim']);
+  });
+
+  it('adds the harmonic-minor dominant to minor keys', () => {
+    expect(getDiatonicChords('Em')).toEqual(['Em', 'F#dim', 'G', 'Am', 'Bm', 'C', 'D', 'B']);
+  });
+
+  it('avoids unusual spellings', () => {
+    expect(getDiatonicChords('F#')).toContain('Fdim');
+    expect(getDiatonicChords('F#')).not.toContain('E#dim');
   });
 });
 

@@ -7,7 +7,8 @@ import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { useAsyncAction } from '../../../hooks/useAsyncAction.js';
 import FavoriteButton from '../components/FavoriteButton.jsx';
 import SongLoadState from '../components/SongLoadState.jsx';
-import { getSectionLabel, getSongErrorMessage } from '../components/songLabels.js';
+import ChordLyrics from '../components/ChordLyrics.jsx';
+import { getSongErrorMessage } from '../components/songLabels.js';
 import { useSong } from '../hooks/useSongs.js';
 import { getSongService } from '../services/songService.js';
 
@@ -83,20 +84,7 @@ function SongDetail({ song }) {
 
 function SongContent({ sections }) {
   if (sections.length === 0) {
-    return <StatusMessage title="Sin letra todavía">Esta canción aún no tiene letra ni acordes.</StatusMessage>;
+    return <StatusMessage title="Sin letra todavía">Usa «Editar» para pegar la letra y poner los acordes.</StatusMessage>;
   }
-  return (
-    <div className="song-content">
-      {sections.map((section) => (
-        <section key={section.id} className="song-content__section">
-          <h2 className="section-title">{getSectionLabel(section)}</h2>
-          {section.lines.map((line) => (
-            <p key={line.id} className="song-content__line">
-              {line.lyrics || ' '}
-            </p>
-          ))}
-        </section>
-      ))}
-    </div>
-  );
+  return <ChordLyrics sections={sections} />;
 }

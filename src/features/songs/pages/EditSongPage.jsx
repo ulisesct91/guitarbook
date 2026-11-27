@@ -1,43 +1,76 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
+import StatusMessage from '../../../components/ui/StatusMessage.jsx';
+import SongEditor from '../../song-editor/components/SongEditor.jsx';
+import { SAVE_STATUS, useSongSaver } from '../../song-editor/hooks/useSongSaver.js';
 import SongLoadState from '../components/SongLoadState.jsx';
 import SongMetadataForm from '../components/SongMetadataForm.jsx';
 import { useSong, useSongList } from '../hooks/useSongs.js';
 import { getCategoryOptions } from '../services/songFilters.js';
-import { getSongService } from '../services/songService.js';
+import { VersionConflictError } from '../services/songService.js';
+
+const STATUS_LABELS = {
+  [SAVE_STATUS.SAVING]: 'Guardando…',
+  [SAVE_STATUS.SAVED]: 'Guardado',
+  [SAVE_STATUS.ERROR]: 'Sin guardar',
+};
 
 export default function EditSongPage() {
   const { id } = useParams();
   const songResult = useSong(id);
 
   return (
-    <>
-      <PageHeader title="Editar canción" backTo={`/songs/${id}`} backLabel="Canción" />
-      <SongLoadState result={songResult}>{(song) => <EditSongForm key={song.id} song={song} />}</SongLoadState>
-    </>
+    <SongLoadState result={songResult}>{(song) => <SongWorkspace key={song.id} song={song} />}</SongLoadState>
   );
 }
 
-function EditSongForm({ song }) {
-  const navigate = useNavigate();
+function SongWorkspace({ song }) {
+  const saver = useSongSaver(song);
   const { data: songs = [] } = useSongList();
-  // The song is a live query and may update while the form is open; saving must
-  // be checked against the version the user started editing, not the latest one.
-  const [baseVersion] = useState(song.version);
+  const [metadataOpen, setMetadataOpen] = useState(song.sections.length === 0);
+  const blocked = saver.hasExternalChange || saver.error instanceof VersionConflictError;
 
-  async function saveSong(values) {
-    await getSongService().updateSongMetadata(song.id, values, { expectedVersion: baseVersion });
-    navigate(`/songs/${song.id}`, { replace: true });
-  }
+  const saveStatus = (
+    <span className={`save-status save-status--${saver.status}`} role="status">
+      {STATUS_LABELS[saver.status]}
+    </span>
+  );
 
   return (
-    <SongMetadataForm
-      initialSong={song}
-      submitLabel="Guardar cambios"
-      onSubmit={saveSong}
-      onCancel={() => navigate(`/songs/${song.id}`)}
-      categoryOptions={getCategoryOptions(songs)}
-    />
+    <>
+      <PageHeader title={song.title} description={song.artist} backTo={`/songs/${song.id}`} backLabel="Ver canción" actions={saveStatus} />
+
+      {blocked && (
+        <StatusMessage
+          variant="error"
+          title="La canción cambió en otra pestaña o dispositivo"
+          action={
+            <button type="button" className="button" onClick={() => window.location.reload()}>
+              Recargar
+            </button>
+          }
+        >
+          Para no sobrescribir esos cambios, aquí ya no se guarda nada. Recarga para seguir editando la versión más reciente.
+        </StatusMessage>
+      )}
+      {!blocked && saver.error && (
+        <StatusMessage variant="error">
+          No se pudo guardar el último cambio. Se volverá a intentar con tu próximo cambio.
+        </StatusMessage>
+      )}
+
+      <details className="metadata-panel" open={metadataOpen} onToggle={(event) => setMetadataOpen(event.currentTarget.open)}>
+        <summary>Datos de la canción</summary>
+        <SongMetadataForm
+          initialSong={song}
+          submitLabel="Guardar datos"
+          onSubmit={saver.saveMetadata}
+          categoryOptions={getCategoryOptions(songs)}
+        />
+      </details>
+
+      <SongEditor song={song} originalKey={song.original_key} saveContent={saver.saveContent} />
+    </>
   );
 }

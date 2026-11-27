@@ -11,7 +11,7 @@ export default function NewSongPage() {
 
   async function createSong(values) {
     const song = await getSongService().createSong(values);
-    navigate(`/songs/${song.id}`, { replace: true });
+    navigate(`/songs/${song.id}/edit`, { replace: true });
   }
 
   return (

@@ -25,8 +25,11 @@ test('creates the first song from the empty home page', async ({ page }) => {
   await page.getByRole('button', { name: 'Crear canción' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Wonderwall' })).toBeVisible();
-  await expect(page.getByText('F#m')).toBeVisible();
-  await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}\/edit$/);
+  await expect(page.getByLabel('Letra de la canción')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Ver canción' }).click();
+  await expect(page.locator('.song-meta')).toContainText('F#m');
 
   await page.getByRole('link', { name: 'Canciones' }).first().click();
   await expect(songList(page).getByRole('link', { name: /Wonderwall/ })).toBeVisible();
@@ -89,23 +92,25 @@ test('marks favorites from the list and shows them on the home page', async ({ p
   await expect(page.getByRole('list', { name: 'Canciones favoritas' })).not.toContainText('Blackbird');
 });
 
-test('edits song metadata', async ({ page }) => {
+test('edits song metadata from the editor', async ({ page }) => {
   await createSong(page, { title: 'Hallelujah', key: 'C' });
+  await page.getByRole('link', { name: 'Ver canción' }).click();
   await page.getByRole('link', { name: 'Editar' }).click();
 
   await expect(page.getByLabel('Título')).toHaveValue('Hallelujah');
   await page.getByLabel('Artista').fill('Jeff Buckley');
   await page.getByLabel('Tonalidad original').selectOption('D');
-  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await page.getByRole('button', { name: 'Guardar datos' }).click();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Hallelujah' })).toBeVisible();
-  await expect(page.getByText('Jeff Buckley')).toBeVisible();
+  await expect(page.locator('.page-header__description')).toHaveText('Jeff Buckley');
+  await page.getByRole('link', { name: 'Ver canción' }).click();
   await expect(page.locator('.song-meta')).toContainText('D');
 });
 
 test('asks for confirmation before deleting a song', async ({ page }) => {
   await createSong(page, { title: 'Yesterday' });
   await createSong(page, { title: 'Zombie' });
+  await page.getByRole('link', { name: 'Ver canción' }).click();
 
   await page.getByRole('button', { name: 'Eliminar' }).click();
   const dialog = page.getByRole('dialog', { name: '¿Eliminar «Zombie»?' });

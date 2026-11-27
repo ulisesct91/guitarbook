@@ -17,7 +17,7 @@ describe('routes', () => {
     ['/songs', '<h1>Canciones</h1>'],
     ['/songs/new', '<h1>Nueva canción</h1>'],
     ['/songs/abc', 'Cargando canción…'],
-    ['/songs/abc/edit', '<h1>Editar canción</h1>'],
+    ['/songs/abc/edit', 'Cargando canción…'],
     ['/playlists', '<h1>Listas</h1>'],
     ['/playlists/xyz', '<h1>Lista</h1>'],
     ['/chords', '<h1>Acordes</h1>'],

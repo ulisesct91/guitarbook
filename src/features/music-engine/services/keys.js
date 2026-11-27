@@ -1,4 +1,6 @@
+import { Key } from 'tonal';
 import { getPitchClass, mod12, normalizeAccidentals, assertSemitones } from '../utils/pitch.js';
+import { simplifyNote } from './enharmonics.js';
 
 export const KEY_MODES = Object.freeze({ MAJOR: 'major', MINOR: 'minor' });
 
@@ -68,4 +70,22 @@ export function semitonesBetweenKeys(fromKeyName, toKeyName) {
     throw new RangeError(`Cannot transpose between different modes: "${fromKeyName}" -> "${toKeyName}"`);
   }
   return mod12(getPitchClass(to.tonic) - getPitchClass(from.tonic));
+}
+
+/**
+ * Triads built on each degree of the key, as chord symbols. Minor keys use
+ * the natural minor triads plus the major V from harmonic minor (B in E
+ * minor), which is what most songs in minor keys actually use.
+ */
+export function getDiatonicChords(keyName) {
+  const { tonic, mode } = parseKey(keyName);
+  const triads =
+    mode === KEY_MODES.MINOR
+      ? [...Key.minorKey(tonic).natural.triads, Key.minorKey(tonic).harmonic.triads[4]]
+      : Key.majorKey(tonic).triads;
+
+  return [...new Set(triads.map((symbol) => {
+    const [, root, quality] = symbol.match(/^([A-G](?:##|#|bb|b)?)(.*)$/);
+    return `${simplifyNote(root)}${quality}`;
+  }))];
 }

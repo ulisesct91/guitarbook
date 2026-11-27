@@ -4,6 +4,7 @@ import App from './app/App.jsx';
 import { requestPersistentStorage } from './infrastructure/database/storagePersistence.js';
 import './styles/global.css';
 import './styles/components.css';
+import './styles/editor.css';
 
 requestPersistentStorage();
 
