@@ -5,9 +5,9 @@ import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { useAsyncAction } from '../../../hooks/useAsyncAction.js';
+import PracticeView from '../../practice/components/PracticeView.jsx';
 import FavoriteButton from '../components/FavoriteButton.jsx';
 import SongLoadState from '../components/SongLoadState.jsx';
-import ChordLyrics from '../components/ChordLyrics.jsx';
 import { getSongErrorMessage } from '../components/songLabels.js';
 import { useSong } from '../hooks/useSongs.js';
 import { getSongService } from '../services/songService.js';
@@ -50,20 +50,9 @@ function SongDetail({ song }) {
     <>
       <PageHeader title={song.title} description={song.artist} backTo="/songs" backLabel="Canciones" actions={actions} />
 
-      <dl className="song-meta">
-        <div>
-          <dt>Tonalidad original</dt>
-          <dd>{song.original_key ?? 'Sin especificar'}</dd>
-        </div>
-        <div>
-          <dt>Categoría</dt>
-          <dd>{song.category ?? 'Sin categoría'}</dd>
-        </div>
-      </dl>
-
       {deleteError && <StatusMessage variant="error">{getSongErrorMessage(deleteError)}</StatusMessage>}
 
-      <SongContent sections={song.sections} />
+      <PracticeView song={song} />
 
       <ConfirmDialog
         open={confirmingDelete}
@@ -80,11 +69,4 @@ function SongDetail({ song }) {
       />
     </>
   );
-}
-
-function SongContent({ sections }) {
-  if (sections.length === 0) {
-    return <StatusMessage title="Sin letra todavía">Usa «Editar» para pegar la letra y poner los acordes.</StatusMessage>;
-  }
-  return <ChordLyrics sections={sections} />;
 }

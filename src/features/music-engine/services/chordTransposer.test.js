@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { transposeChord, transposeChordSymbol, transposeChords } from './chordTransposer.js';
+import { createChordTransposer, transposeChord, transposeChordSymbol, transposeChords } from './chordTransposer.js';
 import { transposeNote } from './noteTransposer.js';
 import { parseChord } from './chordParser.js';
 import { NOTATIONS } from './enharmonics.js';
@@ -50,6 +50,29 @@ describe('transposeChordSymbol – qualities and extensions', () => {
     expect(transposeChordSymbol('G', 14)).toBe('A');
     expect(transposeChordSymbol('G', -10)).toBe('A');
     expect(transposeChordSymbol('G', 12)).toBe('G');
+  });
+
+  it('spells the bass from the root when there is no key', () => {
+    expect(transposeChordSymbol('G/B', -1)).toBe('F#/A#');
+    expect(transposeChordSymbol('D/F#', 1)).toBe('Eb/G');
+    expect(transposeChordSymbol('Am/C', 1)).toBe('Bbm/Db');
+    // C#/E# would need an awkward bass, so the root is respelled.
+    expect(transposeChordSymbol('C/E', 1)).toBe('Db/F');
+  });
+
+  it('keeps correct pitches for every slash chord and shift without a key', () => {
+    const roots = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    for (const root of roots) {
+      for (const bassOffset of [3, 4, 7, 10]) {
+        const bass = transposeNote(root, bassOffset);
+        for (let semitones = -11; semitones <= 11; semitones += 1) {
+          const result = transposeChord({ root, quality: '', bass }, semitones);
+          expect(getPitchClass(result.root)).toBe(mod12(getPitchClass(root) + semitones));
+          expect(getPitchClass(result.bass)).toBe(mod12(getPitchClass(bass) + semitones));
+          expect(result.bass).not.toMatch(/##|bb|E#|B#|Fb|Cb/);
+        }
+      }
+    }
   });
 
   it('preserves the slash chord interval', () => {
@@ -167,6 +190,12 @@ describe('original data is never modified', () => {
       expect(transposeChord(original, 0)).toEqual(original);
       expect(transposeChord(original, 12, { originalKey: 'G' })).toEqual(original);
     }
+  });
+
+  it('reuses one key context through createChordTransposer', () => {
+    const transpose = createChordTransposer(3, { originalKey: 'G' });
+    expect(transpose({ root: 'D', quality: '7', bass: null })).toEqual({ root: 'F', quality: '7', bass: null });
+    expect(transpose({ root: 'G', quality: '', bass: 'B' })).toEqual({ root: 'Bb', quality: '', bass: 'D' });
   });
 
   it('transposes chord lists without mutating them', () => {

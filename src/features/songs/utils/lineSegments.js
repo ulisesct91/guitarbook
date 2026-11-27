@@ -41,3 +41,37 @@ export function buildLineSegments(lyrics, chords = []) {
   }
   return segments;
 }
+
+/**
+ * Merges each chord segment with the following chord-less segments until the
+ * text is at least as wide as the chord label (plus a space), so a wide chord
+ * covers the next letters instead of pushing them apart ("By now" stays
+ * together under "Em7"). The remaining segments stay separate so long lines
+ * can still wrap between words. A gap only appears when two chords are closer
+ * than the first chord's width, where it is needed to keep both readable.
+ *
+ * @param segments output of buildLineSegments
+ * @param getLabel (segment) => chord text shown above that segment ('' if none)
+ */
+const CHORD_WIDTH_FACTOR = 1.3;
+
+export function groupSegmentsForDisplay(segments, getLabel) {
+  const groups = [];
+  let open = null;
+
+  for (const segment of segments) {
+    const label = getLabel(segment);
+    if (label) {
+      // Chord labels are bold, so each character is wider than in the lyrics.
+      open = { start: segment.start, label, text: segment.text, needed: Math.ceil(label.length * CHORD_WIDTH_FACTOR) + 1 };
+      groups.push(open);
+    } else if (open && open.text.length < open.needed) {
+      open.text += segment.text;
+    } else {
+      open = null;
+      groups.push({ start: segment.start, label: '', text: segment.text });
+    }
+  }
+
+  return groups.map(({ start, label, text }) => ({ start, label, text }));
+}

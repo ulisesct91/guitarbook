@@ -1,0 +1,172 @@
+/* Practice mode */
+
+.practice__lyrics .chord-line {
+  font-size: calc(1.25rem * var(--lyrics-scale, 1));
+  line-height: 1.3;
+  margin-bottom: calc(0.35rem * var(--lyrics-scale, 1));
+}
+
+.practice__lyrics {
+  padding-bottom: var(--space-8);
+}
+
+.song-meta__offset {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+/* Focus mode: covers the app chrome; also applied while natively fullscreen. */
+
+.practice--focus {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-4) 0;
+  background: var(--color-bg);
+}
+
+.practice--focus .practice__lyrics,
+.practice--focus .song-meta,
+.practice--focus .practice__focus-header {
+  max-width: 60rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.practice--focus .song-meta {
+  margin-bottom: var(--space-4);
+}
+
+.practice__focus-title {
+  margin: 0 0 var(--space-2);
+  font-weight: 650;
+  font-size: 1.1rem;
+}
+
+.practice__focus-title span {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+/* Toolbar */
+
+.practice-toolbar {
+  position: sticky;
+  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+  z-index: 5;
+  margin: 0 calc(-1 * var(--space-4));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.practice--focus .practice-toolbar {
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.practice-toolbar__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-2);
+}
+
+.practice-toolbar__group {
+  display: flex;
+  align-items: center;
+}
+
+.practice-toolbar__key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 3.25rem;
+  line-height: 1.1;
+}
+
+.practice-toolbar__key-name {
+  color: var(--color-chord);
+  font-weight: 700;
+}
+
+.practice-toolbar__offset {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.practice-toolbar__text-button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.practice-toolbar__text-button--large {
+  font-size: 1.1rem;
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.icon-button--active-accent,
+.icon-button--active-accent:hover:not(:disabled) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.practice-options {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.practice-options__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.practice-options__field select {
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.practice-options__field input[type='range'] {
+  accent-color: var(--color-accent);
+  min-height: 2rem;
+}
+
+@media (min-width: 560px) {
+  .practice-options {
+    grid-template-columns: repeat(3, 1fr);
+    align-items: end;
+  }
+}
+
+@media (min-width: 768px) {
+  .practice-toolbar {
+    bottom: 0;
+    margin: 0 calc(-1 * var(--space-8));
+  }
+
+  .practice-toolbar__bar {
+    justify-content: center;
+    gap: var(--space-6);
+  }
+}

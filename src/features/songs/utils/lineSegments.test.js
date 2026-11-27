@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLineSegments } from './lineSegments.js';
+import { buildLineSegments, groupSegmentsForDisplay } from './lineSegments.js';
 
 const chord = (id, char_position) => ({ id, root: 'G', quality: '', bass: null, char_position });
 
@@ -37,5 +37,38 @@ describe('buildLineSegments', () => {
     const lyrics = '  te quiero,  amor ';
     const segments = buildLineSegments(lyrics, [chord('a', 5), chord('b', 14)]);
     expect(segments.map((s) => s.text).join('')).toBe(lyrics);
+  });
+});
+
+describe('groupSegmentsForDisplay', () => {
+  const labelOf = (segment) => segment.chords.map((c) => c.root + c.quality).join(' ');
+  const quality = (id, char_position, root, q = '') => ({ id, root, quality: q, bass: null, char_position });
+
+  it('lets a wide chord cover the following words', () => {
+    const lyrics = 'By now you should';
+    const segments = buildLineSegments(lyrics, [quality('a', 0, 'E', 'm7')]);
+    const groups = groupSegmentsForDisplay(segments, labelOf);
+    expect(groups[0]).toEqual({ start: 0, label: 'Em7', text: 'By now' });
+    expect(groups.map((g) => g.text).join('')).toBe(lyrics);
+  });
+
+  it('keeps short chords on their own segment', () => {
+    const groups = groupSegmentsForDisplay(buildLineSegments('hola mundo', [quality('a', 0, 'G')]), labelOf);
+    expect(groups.map((g) => [g.label, g.text])).toEqual([
+      ['G', 'hola'],
+      ['', ' '],
+      ['', 'mundo'],
+    ]);
+  });
+
+  it('stops at the next chord', () => {
+    const groups = groupSegmentsForDisplay(
+      buildLineSegments('a b c', [quality('x', 0, 'A', 'maj7'), quality('y', 2, 'D')]),
+      labelOf,
+    );
+    expect(groups.map((g) => [g.label, g.text])).toEqual([
+      ['Amaj7', 'a '],
+      ['D', 'b c'],
+    ]);
   });
 });

@@ -1,7 +1,12 @@
 export { parseChord, tryParseChord, isValidChord, isKnownQuality, hasMinorThird, ChordParseError } from './services/chordParser.js';
 export { formatChord } from './services/chordFormatter.js';
 export { createNoteTransposer, transposeNote } from './services/noteTransposer.js';
-export { transposeChord, transposeChords, transposeChordSymbol } from './services/chordTransposer.js';
+export {
+  createChordTransposer,
+  transposeChord,
+  transposeChords,
+  transposeChordSymbol,
+} from './services/chordTransposer.js';
 export {
   KEY_MODES,
   KeyParseError,
