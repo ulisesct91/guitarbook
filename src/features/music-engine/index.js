@@ -1,0 +1,16 @@
+export { parseChord, tryParseChord, isValidChord, isKnownQuality, hasMinorThird, ChordParseError } from './services/chordParser.js';
+export { formatChord } from './services/chordFormatter.js';
+export { createNoteTransposer, transposeNote } from './services/noteTransposer.js';
+export { transposeChord, transposeChords, transposeChordSymbol } from './services/chordTransposer.js';
+export {
+  KEY_MODES,
+  KeyParseError,
+  parseKey,
+  isValidKey,
+  formatKey,
+  listKeys,
+  transposeKey,
+  semitonesBetweenKeys,
+} from './services/keys.js';
+export { NOTATIONS, isValidNotation, spellPitchClass, simplifyNote, respellNote } from './services/enharmonics.js';
+export { normalizeAccidentals, toSignedSemitones } from './utils/pitch.js';
