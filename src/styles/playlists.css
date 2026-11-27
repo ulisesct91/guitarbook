@@ -1,0 +1,145 @@
+/* Playlist detail */
+
+.playlist-start {
+  margin-bottom: var(--space-4);
+}
+
+.playlist-songs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.playlist-songs__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.playlist-songs__item--unavailable .song-list__title {
+  color: var(--color-text-muted);
+}
+
+.playlist-songs__number {
+  flex-shrink: 0;
+  width: 1.75rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.playlist-songs__actions {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.playlist-songs__actions .icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+@media (max-width: 480px) {
+  .playlist-songs__item .key-badge {
+    display: none;
+  }
+
+  .playlist-songs__actions .icon-button {
+    width: 2.5rem;
+  }
+}
+
+/* Previous / next while playing through a playlist */
+
+.playlist-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.playlist-nav__position {
+  color: var(--color-text-muted);
+}
+
+.playlist-nav__links {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* Checkbox lists in dialogs */
+
+.pick-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  max-height: min(50dvh, 24rem);
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.pick-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.pick-list__item input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+}
+
+.pick-list__item--disabled {
+  cursor: default;
+  color: var(--color-text-muted);
+}
+
+.pick-list__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pick-list__title {
+  font-weight: 600;
+}
+
+.pick-list__meta {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.inline-form {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.inline-form__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.inline-form__input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}

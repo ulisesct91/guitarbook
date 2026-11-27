@@ -47,21 +47,36 @@ export async function createSupabaseTestDatabase(userIds = []) {
     });
   }
 
+  const argumentTypes = new Map();
+  async function getArgumentTypes(name) {
+    if (!argumentTypes.has(name)) {
+      const result = await pg.query(
+        `select unnest(proargnames) as name, unnest(proargtypes::regtype[]::text[]) as type
+         from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`,
+        [name],
+      );
+      argumentTypes.set(name, Object.fromEntries(result.rows.map((row) => [row.name, row.type])));
+    }
+    return argumentTypes.get(name);
+  }
+
   /** An `rpc(name, params)` function acting as the given user, like supabase.rpc. */
   function rpcAs(userId) {
-    return (name, params) =>
-      as(userId, async () => {
+    return async (name, params) => {
+      const types = await getArgumentTypes(name);
+      return as(userId, async () => {
         const names = Object.keys(params);
-        // Like PostgREST: arrays of ids are Postgres arrays, other objects are JSON.
+        // Like PostgREST: each value is converted to the parameter's declared type.
         const args = names.map((key) => {
           const value = params[key];
-          const isIdArray = Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string');
-          return value !== null && typeof value === 'object' && !isIdArray ? JSON.stringify(value) : value;
+          if (value === null || typeof value !== 'object') return value;
+          return types[key]?.endsWith('[]') ? value : JSON.stringify(value);
         });
         const list = names.map((key, index) => `${key} => $${index + 1}`).join(', ');
         const result = await pg.query(`select public.${name}(${list}) as result`, args);
         return result.rows[0].result;
       });
+    };
   }
 
   return { pg, as, rpcAs, close: () => pg.close() };

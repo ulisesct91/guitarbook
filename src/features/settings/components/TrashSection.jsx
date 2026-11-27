@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
+import { usePlaylistList } from '../../playlists/hooks/usePlaylists.js';
+import { getPlaylistService } from '../../playlists/services/playlistService.js';
 import { useDeletedSongs } from '../../songs/hooks/useSongs.js';
 import { getSongService } from '../../songs/services/songService.js';
 import { formatDateTime } from './backupMessages.js';
@@ -95,6 +97,54 @@ export default function TrashSection() {
         onConfirm={purge}
         onCancel={() => setPurging(null)}
       />
+      <DeletedPlaylists />
     </section>
+  );
+}
+
+function DeletedPlaylists() {
+  const { status, data } = usePlaylistList({ includeDeleted: true });
+  const [message, setMessage] = useState(null);
+  const deleted = (data ?? [])
+    .filter((playlist) => playlist.deleted_at)
+    .sort((a, b) => b.deleted_at.localeCompare(a.deleted_at));
+
+  if (status !== LOAD_STATUS.SUCCESS || (deleted.length === 0 && !message)) return null;
+
+  const restore = async (playlist) => {
+    try {
+      await getPlaylistService().restorePlaylist(playlist.id);
+      setMessage({ ok: true, playlist });
+    } catch (error) {
+      console.error(error);
+      setMessage({ ok: false, playlist });
+    }
+  };
+
+  return (
+    <>
+      <h3 className="settings-section__subtitle">Listas eliminadas</h3>
+      {message?.ok && (
+        <StatusMessage>
+          La lista «{message.playlist.name}» vuelve a estar disponible. <Link to={`/playlists/${message.playlist.id}`}>Abrir</Link>
+        </StatusMessage>
+      )}
+      {message && !message.ok && <StatusMessage variant="error">No se pudo restaurar «{message.playlist.name}».</StatusMessage>}
+      {deleted.length > 0 && (
+        <ul className="trash-list" aria-label="Listas eliminadas">
+          {deleted.map((playlist) => (
+            <li key={playlist.id} className="trash-list__item">
+              <span className="trash-list__info">
+                <span className="trash-list__title">{playlist.name}</span>
+                <span className="trash-list__meta">Eliminada el {formatDateTime(playlist.deleted_at)}</span>
+              </span>
+              <button type="button" className="button" onClick={() => restore(playlist)} aria-label={`Restaurar lista ${playlist.name}`}>
+                Restaurar
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

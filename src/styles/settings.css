@@ -213,3 +213,8 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.settings-section__subtitle {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: 1rem;
+}

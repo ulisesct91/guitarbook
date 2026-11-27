@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createPlaylistService } from '../../features/playlists/services/playlistService.js';
 import { createSongPreferencesService } from '../../features/practice/services/songPreferencesService.js';
 import { createSongService } from '../../features/songs/services/songService.js';
 import { createDatabase, SYNC_STATUS } from '../database/db.js';
@@ -45,8 +46,9 @@ function createDevice({ clockStart = Date.UTC(2026, 0, 1), remote } = {}) {
   const songs = createSongService({ db, now });
   const preferences = createSongPreferencesService({ db, now });
   const api = remote ?? createRemoteSongApi({ rpc: server.rpcAs(USER) });
-  const engine = createSyncEngine({ db, songStore: songs, remote: api, now });
-  const device = { db, songs, preferences, engine, sync: (userId = USER) => engine.sync(userId) };
+  const playlists = createPlaylistService({ db, now });
+  const engine = createSyncEngine({ db, songStore: songs, playlistStore: playlists, remote: api, now });
+  const device = { db, songs, preferences, playlists, engine, sync: (userId = USER) => engine.sync(userId) };
   devices.push(device);
   return device;
 }
@@ -203,7 +205,7 @@ describe('conflicts', () => {
 
     await phone.sync();
     expect((await phone.songs.getSong(song.id)).title).toBe('Uploading');
-    device.engine = createSyncEngine({ db: device.db, songStore: device.songs, remote: api });
+    device.engine = createSyncEngine({ db: device.db, songStore: device.songs, playlistStore: device.playlists, remote: api });
     await device.engine.sync(USER);
     await phone.sync();
     expect((await phone.songs.getSong(song.id)).title).toBe('Typed during upload');
@@ -266,6 +268,125 @@ describe('permanent deletion', () => {
     await phone.songs.purgeSong(song.id);
     await phone.sync();
     expect(await phone.songs.getSong(song.id)).toMatchObject({ title: 'Still needed', sync_status: SYNC_STATUS.SYNCED });
+  });
+});
+
+describe('playlists', () => {
+  const songIdsOf = async (device, id) => (await device.playlists.getPlaylist(id)).entries.map((entry) => entry.songId);
+  const createSongs = (device, ...titles) => Promise.all(titles.map((title) => device.songs.createSong({ title })));
+
+  it('sync with their songs in order, including renames, reorders and deletions', async () => {
+    const [a, b] = await createSongs(phone, 'A', 'B');
+    const list = await phone.playlists.createPlaylist('Domingo', [a.id, b.id]);
+    expect(await phone.sync()).toMatchObject({ playlistsPushed: 1, errors: [] });
+    expect(await phone.db.playlists.get(list.id)).toMatchObject({ sync_status: SYNC_STATUS.SYNCED, synced_version: 1 });
+
+    expect(await laptop.sync()).toMatchObject({ playlistsPulled: 1 });
+    expect(await laptop.playlists.getPlaylist(list.id)).toMatchObject({ name: 'Domingo' });
+    expect(await songIdsOf(laptop, list.id)).toEqual([a.id, b.id]);
+
+    await laptop.playlists.moveSong(list.id, b.id, 0);
+    await laptop.playlists.renamePlaylist(list.id, 'Misa del domingo');
+    await laptop.sync();
+    await phone.sync();
+    expect(await phone.playlists.getPlaylist(list.id)).toMatchObject({ name: 'Misa del domingo' });
+    expect(await songIdsOf(phone, list.id)).toEqual([b.id, a.id]);
+
+    await phone.playlists.deletePlaylist(list.id);
+    await phone.sync();
+    await laptop.sync();
+    expect(await laptop.playlists.getPlaylist(list.id)).toBeNull();
+    expect(await laptop.playlists.getPlaylist(list.id, { includeDeleted: true })).not.toBeNull();
+  });
+
+  it('wait until the songs they contain are in the cloud', async () => {
+    const api = createRemoteSongApi({ rpc: server.rpcAs(USER) });
+    let rejectSongs = true;
+    const device = createDevice({
+      remote: {
+        ...api,
+        pushSong: async (...args) => {
+          if (rejectSongs) throw new Error('rejected');
+          return api.pushSong(...args);
+        },
+      },
+    });
+    const song = await device.songs.createSong({ title: 'New' });
+    const list = await device.playlists.createPlaylist('Lista', [song.id]);
+    expect(await device.sync()).toMatchObject({ playlistsPushed: 0 });
+    expect(await device.db.playlists.get(list.id)).toMatchObject({ sync_status: SYNC_STATUS.PENDING });
+
+    rejectSongs = false;
+    expect(await device.sync()).toMatchObject({ pushed: 1, playlistsPushed: 1 });
+    await laptop.sync();
+    expect(await songIdsOf(laptop, list.id)).toEqual([song.id]);
+  });
+
+  it('merge changes pushed from two devices without losing songs', async () => {
+    const [a, b, c] = await createSongs(phone, 'A', 'B', 'C');
+    const list = await phone.playlists.createPlaylist('Ensayo', [a.id]);
+    await phone.sync();
+    await laptop.sync();
+
+    await phone.playlists.addSongs(list.id, [b.id]);
+    await laptop.playlists.addSongs(list.id, [c.id]);
+    await laptop.playlists.removeSong(list.id, a.id);
+    await phone.sync();
+    await laptop.sync();
+    await phone.sync();
+
+    expect(await songIdsOf(laptop, list.id)).toEqual([b.id, c.id]);
+    expect(await songIdsOf(phone, list.id)).toEqual([b.id, c.id]);
+    expect(await laptop.db.playlists.get(list.id)).toMatchObject({ sync_status: SYNC_STATUS.SYNCED });
+  });
+
+  it('merge a rename from one device with songs added on another', async () => {
+    const [a, b] = await createSongs(phone, 'A', 'B');
+    const list = await phone.playlists.createPlaylist('Lista', [a.id]);
+    await phone.sync();
+    await laptop.sync();
+    await phone.playlists.renamePlaylist(list.id, 'Renombrada');
+    await phone.sync();
+    await laptop.playlists.addSongs(list.id, [b.id]);
+    await laptop.sync();
+    await phone.sync();
+    expect(await phone.playlists.getPlaylist(list.id)).toMatchObject({ name: 'Renombrada' });
+    expect(await songIdsOf(phone, list.id)).toEqual([a.id, b.id]);
+  });
+
+  it('drop songs deleted permanently on any device', async () => {
+    const [a, b] = await createSongs(phone, 'A', 'B');
+    const list = await phone.playlists.createPlaylist('Lista', [a.id, b.id]);
+    await phone.sync();
+    await laptop.sync();
+    await phone.songs.deleteSong(a.id);
+    await phone.songs.purgeSong(a.id);
+    await phone.sync();
+    await laptop.sync();
+    expect(await songIdsOf(laptop, list.id)).toEqual([b.id]);
+
+    const tablet = createDevice();
+    await tablet.sync();
+    expect(await songIdsOf(tablet, list.id)).toEqual([b.id]);
+  });
+
+  it('follow a song that had to be kept as a copy', async () => {
+    const song = await phone.songs.createSong({ title: 'Wanted' });
+    const list = await phone.playlists.createPlaylist('Lista', [song.id]);
+    await phone.songs.deleteSong(song.id);
+    await phone.sync();
+    await laptop.sync();
+    await laptop.songs.restoreSong(song.id);
+    await phone.songs.purgeSong(song.id);
+    await phone.sync();
+    await laptop.sync();
+
+    const [rescued] = await laptop.songs.listSongs();
+    expect(rescued.id).not.toBe(song.id);
+    expect(await songIdsOf(laptop, list.id)).toEqual([rescued.id]);
+    await laptop.sync();
+    await phone.sync();
+    expect(await songIdsOf(phone, list.id)).toEqual([rescued.id]);
   });
 });
 

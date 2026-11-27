@@ -1,4 +1,5 @@
 import { SYNC_STATUS } from '../database/db.js';
+import { createPlaylistSync } from './playlistSync.js';
 import { AccountMismatchError, CONFLICT_CHOICES } from './syncTypes.js';
 
 export { AccountMismatchError, CONFLICT_CHOICES } from './syncTypes.js';
@@ -63,9 +64,9 @@ function shiftTimestamp(iso, ms) {
  *    no pending edits. If both sides changed, the remote copy is kept aside
  *    as a conflict and the user decides; nothing is overwritten silently.
  *
- * `songStore` is the song service (local aggregates), `remote` the cloud API.
+ * `songStore` and `playlistStore` are the local services, `remote` the cloud API.
  */
-export function createSyncEngine({ db, songStore, remote, now = () => new Date().toISOString() }) {
+export function createSyncEngine({ db, songStore, playlistStore, remote, now = () => new Date().toISOString() }) {
   async function getState(key) {
     return (await db.sync_state.get(key))?.value ?? null;
   }
@@ -103,7 +104,10 @@ export function createSyncEngine({ db, songStore, remote, now = () => new Date()
    */
   async function rescueAsNewSong(localSong) {
     const full = await songStore.getSong(localSong.id, { includeDeleted: true });
-    if (full) await songStore.copySongAggregate(full, full.sections, { title: full.title, deleted_at: full.deleted_at });
+    if (full) {
+      const newId = await songStore.copySongAggregate(full, full.sections, { title: full.title, deleted_at: full.deleted_at });
+      await playlistStore.replaceSongReference(localSong.id, newId);
+    }
     await songStore.removeSongLocally(localSong.id);
   }
 
@@ -272,17 +276,21 @@ export function createSyncEngine({ db, songStore, remote, now = () => new Date()
     if (newest) await setState(PREFERENCES_CURSOR_KEY, newest);
   }
 
+  const playlistSync = createPlaylistSync({ db, playlistStore, remote, getState, setState, now });
+
   /**
    * One full round: push, then pull. Network errors reject (the scheduler
    * retries later); per-song problems are reported in `errors`.
    */
   async function sync(userId) {
     await claimDevice(userId);
-    const summary = { pushed: 0, pulled: 0, conflicts: 0, preferencesPushed: 0 };
+    const summary = { pushed: 0, pulled: 0, conflicts: 0, preferencesPushed: 0, playlistsPushed: 0, playlistsPulled: 0 };
     const errors = [];
     await push(summary, errors);
     await pullSongs(summary);
     await pullPreferences();
+    await playlistSync.push(summary, errors);
+    await playlistSync.pull(summary);
     return { ...summary, errors };
   }
 

@@ -30,7 +30,7 @@ describe('routes', () => {
     ['/songs/abc', 'Cargando canción…'],
     ['/songs/abc/edit', 'Cargando canción…'],
     ['/playlists', '<h1>Listas</h1>'],
-    ['/playlists/xyz', '<h1>Lista</h1>'],
+    ['/playlists/xyz', 'Cargando lista…'],
     ['/chords', '<h1>Acordes</h1>'],
     ['/settings', '<h1>Ajustes</h1>'],
     ['/does-not-exist', '<h1>Página no encontrada</h1>'],

@@ -1,4 +1,5 @@
 import { liveQuery } from 'dexie';
+import { getPlaylistService } from '../features/playlists/services/playlistService.js';
 import { getSongService } from '../features/songs/services/songService.js';
 import { getDatabase, SYNC_STATUS } from '../infrastructure/database/db.js';
 import { createAuthService, createSupabaseClient, createSupabaseRpc } from '../infrastructure/supabase/supabaseServices.js';
@@ -15,10 +16,10 @@ const PERIODIC_SYNC_MS = 5 * 60_000;
  * periodic pull). Loaded lazily and only when Supabase is configured; the
  * app works fully without it. Returns a function that stops everything.
  */
-export async function startSync({ db = getDatabase(), songStore = getSongService() } = {}) {
+export async function startSync({ db = getDatabase(), songStore = getSongService(), playlistStore = getPlaylistService() } = {}) {
   const client = createSupabaseClient();
   const auth = createAuthService(client);
-  const engine = createSyncEngine({ db, songStore, remote: createRemoteSongApi({ rpc: createSupabaseRpc(client) }) });
+  const engine = createSyncEngine({ db, songStore, playlistStore, remote: createRemoteSongApi({ rpc: createSupabaseRpc(client) }) });
   const setStore = useSyncStore.setState;
   let user = null;
 
@@ -32,7 +33,8 @@ export async function startSync({ db = getDatabase(), songStore = getSongService
   const pending = liveQuery(async () => {
     const songs = await db.songs.where('sync_status').equals(SYNC_STATUS.PENDING).count();
     const preferences = await db.song_preferences.where('sync_status').equals(SYNC_STATUS.PENDING).count();
-    return songs + preferences;
+    const playlists = await db.playlists.where('sync_status').equals(SYNC_STATUS.PENDING).count();
+    return songs + preferences + playlists;
   }).subscribe({
     next: (count) => {
       setStore({ pendingCount: count });

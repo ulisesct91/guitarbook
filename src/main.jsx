@@ -8,6 +8,7 @@ import './styles/editor.css';
 import './styles/practice.css';
 import './styles/chords.css';
 import './styles/settings.css';
+import './styles/playlists.css';
 
 requestPersistentStorage();
 

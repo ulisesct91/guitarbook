@@ -233,6 +233,7 @@ describe('playlists', () => {
     const parsed = other.backup.parseBackup(text);
     expect(await other.backup.importBackup(parsed)).toMatchObject({ added: 1, playlistsAdded: 1 });
     expect(await other.db.playlist_songs.toArray()).toEqual([{ playlist_id: 'p1', song_id: song.id, position: 0 }]);
+    expect(await other.db.playlists.get('p1')).toMatchObject({ version: 1, synced_version: null, sync_status: 'pending' });
     expect(await other.backup.importBackup(parsed)).toMatchObject({ playlistsAdded: 0 });
   });
 });

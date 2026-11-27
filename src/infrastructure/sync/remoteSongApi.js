@@ -30,5 +30,8 @@ export function createRemoteSongApi({ rpc }) {
     getSongs: (ids) => rpc('get_songs', { p_ids: ids }),
     pushPreferences: (preferences) => rpc('push_preferences', { p_preferences: preferences }),
     pullPreferences: (since) => rpc('pull_preferences', { p_since: since }),
+    pushPlaylist: (playlist, songIds, baseVersion) =>
+      rpc('push_playlist', { p_playlist: playlist, p_song_ids: songIds, p_base_version: baseVersion }),
+    pullPlaylists: (cursor, limit) => rpc('pull_playlists', { p_since: cursor.at, p_since_id: cursor.id, p_limit: limit }),
   };
 }

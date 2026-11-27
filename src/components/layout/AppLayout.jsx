@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router';
+import { Outlet, ScrollRestoration } from 'react-router';
 import SideNavigation from './SideNavigation.jsx';
 import BottomNavigation from './BottomNavigation.jsx';
 
@@ -13,6 +13,8 @@ export default function AppLayout() {
         <Outlet />
       </main>
       <BottomNavigation />
+      {/* New pages open at the top (e.g. the next song of a playlist); going back restores the position. */}
+      <ScrollRestoration />
     </div>
   );
 }

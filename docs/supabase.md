@@ -14,8 +14,9 @@ dispositivos.
 Opción A, desde el panel (más sencillo):
 
 1. Abre **SQL Editor → New query**.
-2. Pega el contenido de `supabase/migrations/20261127000000_initial_schema.sql`.
-3. Pulsa **Run**. Debe terminar sin errores.
+2. Pega el contenido de `supabase/migrations/20261127000000_initial_schema.sql` y pulsa **Run**.
+3. Repite con `supabase/migrations/20261127010000_playlist_sync.sql`.
+4. Ambas deben terminar sin errores. Ejecuta siempre los archivos en orden de nombre.
 
 Opción B, con la [CLI de Supabase](https://supabase.com/docs/guides/cli):
 
@@ -26,7 +27,7 @@ supabase db push
 
 La migración crea las tablas, activa Row Level Security (cada usuario solo ve
 sus propias filas) y define las funciones `push_song`, `pull_songs`,
-`get_songs`, `purge_song`, `push_preferences` y `pull_preferences`.
+`get_songs`, `purge_song`, `push_preferences`, `pull_preferences`, `push_playlist` y `pull_playlists`.
 
 Los cambios futuros del esquema llegarán como nuevos archivos en
 `supabase/migrations/`; nunca se edita una migración ya aplicada.
@@ -72,6 +73,10 @@ recibir el enlace por email.
 - Sin conexión, los cambios quedan pendientes y se suben al volver.
 - Las preferencias de práctica (tono, tamaño, velocidad) se sincronizan con
   la regla «el cambio más reciente gana».
+- Las listas también se sincronizan. Si una lista cambió en dos dispositivos,
+  los cambios se combinan solos: se conservan las canciones añadidas en
+  cualquiera de ellos y se aplican las que quitaste; nunca se pierde una
+  canción de una lista por un conflicto.
 - «Eliminar definitivamente» en la papelera borra la canción de todos los
   dispositivos.
 - Un dispositivo queda asociado a la primera cuenta con la que sincroniza;
