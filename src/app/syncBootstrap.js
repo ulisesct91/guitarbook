@@ -67,7 +67,8 @@ export async function startSync({ db = getDatabase(), songStore = getSongService
   setStore({
     controller: {
       sendMagicLink: (email) => auth.sendMagicLink(email),
-      verifyEmailCode: (email, code) => auth.verifyEmailCode(email, code),
+      signInWithPassword: (email, password) => auth.signInWithPassword(email, password),
+      setPassword: (password) => auth.setPassword(password),
       signOut: () => auth.signOut(),
       syncNow: syncIfSignedIn,
       listConflicts: () => engine.listConflicts(),

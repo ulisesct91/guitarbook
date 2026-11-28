@@ -62,12 +62,16 @@ export function createAuthService(client) {
       if (error) throw error;
     },
     /**
-     * Signs in with the 6-digit code from the same email. Needed on iPhone:
-     * an app added to the home screen has its own storage, and email links
-     * always open in the browser instead.
+     * Password sign-in. Needed on iPhone: an app added to the home screen has
+     * its own storage, and email links always open in the browser instead.
      */
-    async verifyEmailCode(email, token) {
-      const { error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+    async signInWithPassword(email, password) {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    },
+    /** Sets or changes the signed-in user's password. */
+    async setPassword(password) {
+      const { error } = await client.auth.updateUser({ password });
       if (error) throw error;
     },
     async signOut() {

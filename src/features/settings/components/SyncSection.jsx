@@ -26,31 +26,123 @@ export default function SyncSection() {
   );
 }
 
+const MIN_PASSWORD_LENGTH = 8;
+
+const SIGN_IN_METHOD = Object.freeze({ PASSWORD: 'password', EMAIL_LINK: 'email-link' });
+
 function getSignInErrorMessage(error) {
-  if (error?.status === 429) return 'Has pedido varios correos seguidos. Espera un minuto y vuelve a intentarlo.';
+  if (error?.status === 429) return 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
   if (!navigator.onLine) return 'Sin conexión. Conéctate a internet para iniciar sesión.';
   const detail = error?.message ? ` (${error.message})` : '';
-  return `No se pudo enviar el correo. Revisa el email e inténtalo de nuevo.${detail}`;
+  return `No se pudo enviar el enlace. Revisa el email e inténtalo de nuevo.${detail}`;
 }
 
-function getCodeErrorMessage(error) {
+function getPasswordSignInErrorMessage(error) {
   if (!navigator.onLine) return 'Sin conexión. Conéctate a internet para iniciar sesión.';
-  if (error?.status === 403 || error?.status === 400 || /expired|invalid/i.test(error?.message ?? '')) {
-    return 'El código no es válido o caducó. Revisa el último correo o pide uno nuevo.';
+  if (error?.status === 429) return 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
+  if (error?.status === 400 || /invalid login/i.test(error?.message ?? '')) {
+    return 'Email o contraseña incorrectos. Si aún no tienes contraseña, entra con el enlace por correo y créala en Ajustes.';
   }
   const detail = error?.message ? ` (${error.message})` : '';
   return `No se pudo iniciar sesión.${detail}`;
 }
 
-const CODE_PATTERN = /^\d{6,10}$/;
-
 function SignInForm() {
+  const [method, setMethod] = useState(SIGN_IN_METHOD.PASSWORD);
+
+  return (
+    <>
+      <p className="settings-section__text">
+        Inicia sesión para tener tus canciones en todos tus dispositivos. Sin conexión todo sigue funcionando y se sincroniza
+        al volver.
+      </p>
+      <fieldset className="segmented sign-in-method">
+        <legend className="visually-hidden">Forma de iniciar sesión</legend>
+        <div className="segmented__options">
+          {[
+            [SIGN_IN_METHOD.PASSWORD, 'Con contraseña'],
+            [SIGN_IN_METHOD.EMAIL_LINK, 'Con enlace por correo'],
+          ].map(([value, label]) => (
+            <label key={value} className="segmented__option">
+              <input
+                type="radio"
+                name="sign-in-method"
+                value={value}
+                checked={method === value}
+                onChange={() => setMethod(value)}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {method === SIGN_IN_METHOD.PASSWORD ? <PasswordSignInForm /> : <EmailLinkForm />}
+    </>
+  );
+}
+
+function PasswordSignInForm() {
+  const controller = useSyncStore((state) => state.controller);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [state, setState] = useState({ status: 'idle', error: null });
+
+  async function submit(event) {
+    event.preventDefault();
+    setState({ status: 'signing-in', error: null });
+    try {
+      await controller.signInWithPassword(email.trim(), password);
+      // The auth listener switches this section to the signed-in panel.
+    } catch (error) {
+      console.error(error);
+      setState({ status: 'idle', error });
+    }
+  }
+
+  return (
+    <>
+      <form className="sign-in-form" onSubmit={submit}>
+        <div className="form-field sign-in-form__field">
+          <label htmlFor="sign-in-email">Email</label>
+          <input
+            id="sign-in-email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+        <div className="form-field sign-in-form__field">
+          <label htmlFor="sign-in-password">Contraseña</label>
+          <input
+            id="sign-in-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </div>
+        <button type="submit" className="button button--primary" disabled={!controller || state.status === 'signing-in'}>
+          {state.status === 'signing-in' ? 'Entrando…' : 'Entrar'}
+        </button>
+      </form>
+      {state.error && <StatusMessage variant="error">{getPasswordSignInErrorMessage(state.error)}</StatusMessage>}
+      <p className="settings-section__meta">
+        ¿Sin contraseña todavía? Entra con el enlace por correo (desde el navegador) y créala en Ajustes.
+      </p>
+    </>
+  );
+}
+
+function EmailLinkForm() {
   const controller = useSyncStore((state) => state.controller);
   const [email, setEmail] = useState('');
   const [state, setState] = useState({ status: 'idle', error: null });
 
-  async function sendEmail(event) {
-    event?.preventDefault();
+  async function submit(event) {
+    event.preventDefault();
     setState({ status: 'sending', error: null });
     try {
       await controller.sendMagicLink(email.trim());
@@ -63,25 +155,20 @@ function SignInForm() {
 
   if (state.status === 'sent') {
     return (
-      <CodeForm
-        email={email.trim()}
-        onResend={sendEmail}
-        onChangeEmail={() => setState({ status: 'idle', error: null })}
-      />
+      <StatusMessage title="Revisa tu correo">
+        Te enviamos un enlace a {email.trim()}. Se abrirá en el navegador: en iPhone, la app de la pantalla de inicio no
+        recibe la sesión del enlace, así que crea allí una contraseña para entrar desde la app.
+      </StatusMessage>
     );
   }
 
   return (
     <>
-      <p className="settings-section__text">
-        Inicia sesión para tener tus canciones en todos tus dispositivos. Sin conexión todo sigue funcionando y se sincroniza
-        al volver.
-      </p>
-      <form className="sign-in-form" onSubmit={sendEmail}>
+      <form className="sign-in-form" onSubmit={submit}>
         <div className="form-field sign-in-form__field">
-          <label htmlFor="sign-in-email">Email</label>
+          <label htmlFor="sign-in-link-email">Email</label>
           <input
-            id="sign-in-email"
+            id="sign-in-link-email"
             type="email"
             autoComplete="email"
             required
@@ -90,7 +177,7 @@ function SignInForm() {
           />
         </div>
         <button type="submit" className="button button--primary" disabled={!controller || state.status === 'sending'}>
-          {state.status === 'sending' ? 'Enviando…' : 'Continuar'}
+          {state.status === 'sending' ? 'Enviando…' : 'Enviar enlace'}
         </button>
       </form>
       {state.error && <StatusMessage variant="error">{getSignInErrorMessage(state.error)}</StatusMessage>}
@@ -98,19 +185,31 @@ function SignInForm() {
   );
 }
 
-/** Second step: type the code from the email (works inside the home-screen app), or open the link. */
-function CodeForm({ email, onResend, onChangeEmail }) {
-  const controller = useSyncStore((state) => state.controller);
-  const [code, setCode] = useState('');
-  const [state, setState] = useState({ status: 'idle', error: null });
-  const cleanCode = code.replace(/\D/g, '');
+function getSetPasswordErrorMessage(error) {
+  if (!navigator.onLine) return 'Sin conexión. Conéctate a internet para guardar la contraseña.';
+  if (/reauthenticat|recent/i.test(error?.message ?? '')) {
+    return 'Por seguridad, cierra sesión, vuelve a entrar con el enlace por correo y guarda la contraseña enseguida.';
+  }
+  if (/same/i.test(error?.message ?? '')) return 'Esa ya es tu contraseña actual.';
+  const detail = error?.message ? ` (${error.message})` : '';
+  return `No se pudo guardar la contraseña.${detail}`;
+}
 
-  async function verify(event) {
+/** Create or change the password used to sign in from the home-screen app. */
+function PasswordSection() {
+  const controller = useSyncStore((state) => state.controller);
+  const email = useSyncStore((state) => state.user?.email ?? '');
+  const [password, setPassword] = useState('');
+  const [state, setState] = useState({ status: 'idle', error: null });
+  const tooShort = password.length < MIN_PASSWORD_LENGTH;
+
+  async function submit(event) {
     event.preventDefault();
-    setState({ status: 'verifying', error: null });
+    setState({ status: 'saving', error: null });
     try {
-      await controller.verifyEmailCode(email, cleanCode);
-      // The auth listener switches this section to the signed-in panel.
+      await controller.setPassword(password);
+      setPassword('');
+      setState({ status: 'saved', error: null });
     } catch (error) {
       console.error(error);
       setState({ status: 'idle', error });
@@ -119,42 +218,37 @@ function CodeForm({ email, onResend, onChangeEmail }) {
 
   return (
     <>
+      <h3 className="settings-section__subtitle">Contraseña</h3>
       <p className="settings-section__text">
-        Te enviamos un correo a <strong>{email}</strong>. Escribe aquí el código que contiene, o abre el enlace en este
-        dispositivo.
+        Úsala para entrar desde la app de la pantalla de inicio del iPhone, donde los enlaces del correo no funcionan.
       </p>
-      <form className="sign-in-form" onSubmit={verify}>
+      <form className="sign-in-form" onSubmit={submit}>
+        {/* Lets password managers store the new password under the right account. */}
+        <input type="email" autoComplete="username" value={email} readOnly hidden />
         <div className="form-field sign-in-form__field">
-          <label htmlFor="sign-in-code">Código del correo</label>
+          <label htmlFor="new-password">Nueva contraseña</label>
           <input
-            id="sign-in-code"
-            className="sign-in-form__code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9 ]*"
-            maxLength={12}
+            id="new-password"
+            type="password"
+            autoComplete="new-password"
+            minLength={MIN_PASSWORD_LENGTH}
             required
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (state.status === 'saved') setState({ status: 'idle', error: null });
+            }}
           />
         </div>
-        <button
-          type="submit"
-          className="button button--primary"
-          disabled={!CODE_PATTERN.test(cleanCode) || state.status === 'verifying'}
-        >
-          {state.status === 'verifying' ? 'Entrando…' : 'Entrar'}
+        <button type="submit" className="button" disabled={tooShort || state.status === 'saving'}>
+          {state.status === 'saving' ? 'Guardando…' : 'Guardar contraseña'}
         </button>
       </form>
-      {state.error && <StatusMessage variant="error">{getCodeErrorMessage(state.error)}</StatusMessage>}
-      <div className="settings-section__actions">
-        <button type="button" className="button button--quiet" onClick={() => onResend()}>
-          Enviar otro correo
-        </button>
-        <button type="button" className="button button--quiet" onClick={onChangeEmail}>
-          Usar otro email
-        </button>
-      </div>
+      <p className="settings-section__meta">Mínimo {MIN_PASSWORD_LENGTH} caracteres.</p>
+      {state.status === 'saved' && (
+        <StatusMessage title="Contraseña guardada">Ya puedes entrar con tu email y esta contraseña.</StatusMessage>
+      )}
+      {state.error && <StatusMessage variant="error">{getSetPasswordErrorMessage(state.error)}</StatusMessage>}
     </>
   );
 }
@@ -218,6 +312,7 @@ function SignedInPanel() {
       </div>
       <p className="settings-section__meta">Al cerrar sesión, tus canciones siguen en este dispositivo.</p>
       {signOutError && <StatusMessage variant="error">No se pudo cerrar la sesión. Inténtalo de nuevo.</StatusMessage>}
+      <PasswordSection />
       <SyncConflicts />
     </>
   );
