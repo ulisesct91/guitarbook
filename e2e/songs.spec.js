@@ -95,6 +95,22 @@ test('keeps the library filters when leaving and coming back, until they are cle
   await expect(page).not.toHaveURL(/category=/);
 });
 
+test('keeps the keyboard open while typing the first search', async ({ page }) => {
+  await createSong(page, { title: 'Wonderwall', category: 'Rock' });
+  await createSong(page, { title: 'Hallelujah', category: 'Balada' });
+
+  await page.goto('/songs');
+  const search = page.getByRole('searchbox', { name: 'Buscar por título, artista o letra' });
+  await search.click();
+  await page.keyboard.type('w');
+  // Past the search pause, the first search is saved and reaches the URL.
+  await expect(page).toHaveURL(/q=w/);
+  await expect(search).toBeFocused();
+  await page.keyboard.type('onder');
+  await expect(search).toHaveValue('wonder');
+  await expect(songList(page).getByRole('listitem')).toHaveCount(1);
+});
+
 test('marks favorites from the list and shows them on the home page', async ({ page }) => {
   await createSong(page, { title: 'Blackbird', artist: 'The Beatles' });
   await createSong(page, { title: 'Hurt', artist: 'Johnny Cash' });

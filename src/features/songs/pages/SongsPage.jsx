@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
@@ -10,7 +10,7 @@ import SongFilters from '../components/SongFilters.jsx';
 import SongList from '../components/SongList.jsx';
 import { useTagList } from '../../tags/hooks/useTags.js';
 import { useLyricsSearchIndex, useSongList } from '../hooks/useSongs.js';
-import { saveSongFilters, useSavedSongFilters } from '../services/savedSongFilters.js';
+import { getSavedSongFilters, saveSongFilters } from '../services/savedSongFilters.js';
 import {
   filterSongs,
   TAG_FILTERS,
@@ -26,7 +26,12 @@ import {
 export default function SongsPage() {
   const { status, data: songs } = useSongList();
   const [searchParams, setSearchParams] = useSearchParams();
-  const savedSearch = useSavedSongFilters((state) => state.search);
+  // Entering from another section (plain /songs): bring the last filters back,
+  // once. Checking on every render would also fire while a first search is
+  // being saved, remounting the page and closing the phone keyboard.
+  const [pendingRestore, setPendingRestore] = useState(() =>
+    searchParams.toString() === '' ? getSavedSongFilters() : '',
+  );
   const filters = readFiltersFromParams(searchParams);
   // Filters are saved only when the user changes them, so clearing them sticks.
   const setFilters = useCallback(
@@ -51,8 +56,10 @@ export default function SongsPage() {
     [setSearchParams],
   );
 
-  // Coming back from another section (plain /songs): bring the last filters back.
-  if (searchParams.toString() === '' && savedSearch) return <Navigate to={{ search: savedSearch }} replace />;
+  if (pendingRestore) {
+    if (searchParams.toString() === '') return <Navigate to={{ search: pendingRestore }} replace />;
+    setPendingRestore('');
+  }
 
   const newSongLink = (
     <Link to="/songs/new" className="button button--primary">

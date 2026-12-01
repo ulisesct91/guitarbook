@@ -14,6 +14,10 @@ export const useSavedSongFilters = create(
   }),
 );
 
+export function getSavedSongFilters() {
+  return useSavedSongFilters.getState().search;
+}
+
 export function saveSongFilters(params) {
   useSavedSongFilters.setState({ search: params.toString() });
 }
