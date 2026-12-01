@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeKeyChords,
   KEY_MODES,
   KeyParseError,
   formatKey,
@@ -103,5 +104,29 @@ describe('listKeys', () => {
     expect(listKeys()).toEqual(['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']);
     expect(listKeys(KEY_MODES.MINOR)).toHaveLength(12);
     expect(listKeys(KEY_MODES.MINOR)).toContain('F#m');
+  });
+});
+
+describe('describeKeyChords', () => {
+  it('labels major-key triads with roman numerals and marks I, IV and V as primary', () => {
+    expect(describeKeyChords('C')).toEqual([
+      { symbol: 'C', numeral: 'I', primary: true },
+      { symbol: 'Dm', numeral: 'ii', primary: false },
+      { symbol: 'Em', numeral: 'iii', primary: false },
+      { symbol: 'F', numeral: 'IV', primary: true },
+      { symbol: 'G', numeral: 'V', primary: true },
+      { symbol: 'Am', numeral: 'vi', primary: false },
+      { symbol: 'Bdim', numeral: 'vii°', primary: false },
+    ]);
+  });
+
+  it('marks i, iv and the harmonic V as primary in minor keys', () => {
+    const chords = describeKeyChords('Em');
+    expect(chords.map((chord) => chord.numeral)).toEqual(['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII', 'V']);
+    expect(chords.filter((chord) => chord.primary).map((chord) => chord.symbol)).toEqual(['Em', 'Am', 'B']);
+  });
+
+  it('uses the same spellings as getDiatonicChords', () => {
+    expect(describeKeyChords('F#').map((chord) => chord.symbol)).toEqual(getDiatonicChords('F#'));
   });
 });

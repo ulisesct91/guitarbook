@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { createId } from '../../../utils/createId.js';
-import { formatChord, getDiatonicChords, isValidKey } from '../../music-engine/index.js';
+import { describeKeyChords, formatChord, isValidKey } from '../../music-engine/index.js';
 import { applyConflictResolutions, reconcileLyrics } from '../utils/anchorReconciliation.js';
 import { collectChordSymbols, contentSignature, ensureContentIds } from '../utils/contentEdits.js';
 import { clearLyricsDraft, readLyricsDraft, writeLyricsDraft } from '../utils/lyricsDraftStorage.js';
@@ -30,7 +30,7 @@ export default function SongEditor({ song, originalKey, saveContent, onDraftPend
   // Lyrics typed in this session and not applied yet (autosave waits for a pause in typing).
   const [draftPending, setDraftPending] = useState(false);
 
-  const keyChords = useMemo(() => (isValidKey(originalKey) ? getDiatonicChords(originalKey) : []), [originalKey]);
+  const keyChords = useMemo(() => (isValidKey(originalKey) ? describeKeyChords(originalKey) : []), [originalKey]);
   const songChords = useMemo(() => collectChordSymbols(sections, formatChord), [sections]);
 
   function commit(nextSections) {

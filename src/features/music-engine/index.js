@@ -17,6 +17,7 @@ export {
   transposeKey,
   semitonesBetweenKeys,
   getDiatonicChords,
+  describeKeyChords,
 } from './services/keys.js';
 export { NOTATIONS, isValidNotation, spellPitchClass, simplifyNote, respellNote } from './services/enharmonics.js';
 export { normalizeAccidentals, toSignedSemitones, getPitchClass, mod12 } from './utils/pitch.js';

@@ -72,20 +72,54 @@ export function semitonesBetweenKeys(fromKeyName, toKeyName) {
   return mod12(getPitchClass(to.tonic) - getPitchClass(from.tonic));
 }
 
-/**
- * Triads built on each degree of the key, as chord symbols. Minor keys use
- * the natural minor triads plus the major V from harmonic minor (B in E
- * minor), which is what most songs in minor keys actually use.
- */
-export function getDiatonicChords(keyName) {
-  const { tonic, mode } = parseKey(keyName);
-  const triads =
-    mode === KEY_MODES.MINOR
-      ? [...Key.minorKey(tonic).natural.triads, Key.minorKey(tonic).harmonic.triads[4]]
-      : Key.majorKey(tonic).triads;
+const ROMAN_DEGREES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
-  return [...new Set(triads.map((symbol) => {
-    const [, root, quality] = symbol.match(/^([A-G](?:##|#|bb|b)?)(.*)$/);
-    return `${simplifyNote(root)}${quality}`;
-  }))];
+// Roman numeral analysis: uppercase for major triads, lowercase for minor,
+// lowercase with ° for diminished, uppercase with + for augmented.
+function romanNumeral(degreeIndex, quality) {
+  const roman = ROMAN_DEGREES[degreeIndex];
+  if (quality === 'm') return roman.toLowerCase();
+  if (quality === 'dim') return `${roman.toLowerCase()}°`;
+  if (quality === 'aug') return `${roman}+`;
+  return roman;
+}
+
+function splitTriad(symbol) {
+  const [, root, quality] = symbol.match(/^([A-G](?:##|#|bb|b)?)(.*)$/);
+  return { root: simplifyNote(root), quality: quality === 'M' ? '' : quality };
+}
+
+/**
+ * Triads built on each degree of the key, in degree order, with their roman
+ * numeral and whether they are a primary chord. Minor keys use the natural
+ * minor triads plus the major V from harmonic minor (B in E minor), which is
+ * what most songs in minor keys actually use.
+ *
+ * Primary chords are the tonic, subdominant and dominant (I, IV, V in major;
+ * i, iv, V in minor): the backbone of most popular and church songs.
+ */
+export function describeKeyChords(keyName) {
+  const { tonic, mode } = parseKey(keyName);
+  const degrees =
+    mode === KEY_MODES.MINOR
+      ? [
+          ...Key.minorKey(tonic).natural.triads.map((triad, index) => ({ triad, index })),
+          { triad: Key.minorKey(tonic).harmonic.triads[4], index: 4 },
+        ]
+      : Key.majorKey(tonic).triads.map((triad, index) => ({ triad, index }));
+
+  const seen = new Set();
+  return degrees.flatMap(({ triad, index }) => {
+    const { root, quality } = splitTriad(triad);
+    const symbol = `${root}${quality}`;
+    if (seen.has(symbol)) return [];
+    seen.add(symbol);
+    const numeral = romanNumeral(index, quality);
+    return [{ symbol, numeral, primary: ['I', 'i', 'IV', 'iv', 'V'].includes(numeral) }];
+  });
+}
+
+/** Chord symbols of the key's triads, in degree order (see describeKeyChords). */
+export function getDiatonicChords(keyName) {
+  return describeKeyChords(keyName).map((chord) => chord.symbol);
 }

@@ -1,6 +1,14 @@
 import { useId, useState } from 'react';
 import Modal from '../../../components/ui/Modal.jsx';
 import { formatChord, parseChord, tryParseChord } from '../../music-engine/index.js';
+import { buildChordSuggestions } from '../utils/chordSuggestions.js';
+
+function describeSuggestion({ symbol, numeral, primary, used }) {
+  const parts = [symbol];
+  if (numeral) parts.push(`grado ${numeral}`, primary ? 'principal de la tonalidad' : 'de la tonalidad');
+  if (used) parts.push('ya en la canción');
+  return parts.join(', ');
+}
 
 function initialOffset(word, chord) {
   return word && chord ? chord.char_position - word.start : 0;
@@ -12,6 +20,7 @@ function initialOffset(word, chord) {
  *   { word, chords }   word anchor with the chords already on that word
  *   { chord }          an existing unanchored chord
  *   { charPosition }   a new unanchored chord
+ * `keyChords` comes from describeKeyChords; `songChords` are the symbols already in the song.
  */
 export default function ChordSelectorDialog({ target, keyChords, songChords, onSave, onRemove, onClose }) {
   const { word } = target;
@@ -42,7 +51,7 @@ export default function ChordSelectorDialog({ target, keyChords, songChords, onS
   const save = (chordParts) => onSave({ id: editing?.id ?? null, ...chordParts }, placement);
 
   const title = word ? `Acorde sobre «${word.text}»` : editing ? 'Editar acorde' : 'Acorde al inicio de la línea';
-  const suggestions = [...new Set([...songChords, ...keyChords])];
+  const suggestions = buildChordSuggestions(songChords, keyChords);
 
   return (
     <Modal title={title} onClose={onClose} className="chord-dialog">
@@ -117,8 +126,15 @@ export default function ChordSelectorDialog({ target, keyChords, songChords, onS
         {suggestions.length > 0 && (
           <div className="chord-dialog__suggestions" role="group" aria-label="Acordes sugeridos">
             {suggestions.map((suggestion) => (
-              <button key={suggestion} type="button" className="chip chip--chord" onClick={() => save(parseChord(suggestion))}>
-                {suggestion}
+              <button
+                key={suggestion.symbol}
+                type="button"
+                className={`chord-suggestion${suggestion.primary ? ' chord-suggestion--primary' : ''}`}
+                aria-label={describeSuggestion(suggestion)}
+                onClick={() => save(parseChord(suggestion.symbol))}
+              >
+                <span className="chord-suggestion__symbol">{suggestion.symbol}</span>
+                {suggestion.numeral && <span className="chord-suggestion__numeral">{suggestion.numeral}</span>}
               </button>
             ))}
           </div>

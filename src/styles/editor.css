@@ -381,3 +381,70 @@
   height: 1.1rem;
   accent-color: var(--color-primary);
 }
+
+/* Chord suggestions: primary chords of the key (I, IV, V) outlined in green,
+   the rest plain. Nothing is shown as "wrong". */
+
+.chord-suggestion {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 2.9rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.chord-suggestion:hover {
+  border-color: var(--color-text-muted);
+}
+
+.chord-suggestion:active {
+  transform: scale(0.96);
+}
+
+.chord-suggestion:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chord-suggestion__symbol {
+  font-family: var(--font-chord);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.chord-suggestion__numeral {
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+.chord-suggestion--primary {
+  border: 1.5px solid var(--color-primary);
+  color: var(--color-primary);
+}
+
+.chord-suggestion--primary .chord-suggestion__numeral {
+  color: var(--color-primary);
+  opacity: 0.8;
+}
+
+.chord-suggestion--primary:hover {
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+  border-color: var(--color-primary);
+}
+
