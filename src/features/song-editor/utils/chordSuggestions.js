@@ -1,21 +1,16 @@
 /**
- * Chord buttons for the chord selector, most likely first: chords already in
- * the song (songs repeat their progressions), then the rest of the key's
- * chords in degree order. `keyChords` comes from describeKeyChords; each
- * suggestion keeps the roman numeral and the primary flag (I, IV, V) when the
- * chord belongs to the key.
+ * Chord buttons for the chord selector: the key's chords always in degree
+ * order (I, ii, iii, IV...), so they stay in the same place every time, then
+ * chords already in the song that are outside the key (D7, Cadd9...).
+ * `keyChords` comes from describeKeyChords.
  */
 export function buildChordSuggestions(songChords, keyChords) {
-  const byKey = new Map(keyChords.map((chord) => [chord.symbol, chord]));
-  const usedSymbols = [...new Set(songChords)];
-  const describe = (symbol, used) => ({
-    symbol,
-    numeral: byKey.get(symbol)?.numeral ?? null,
-    primary: byKey.get(symbol)?.primary ?? false,
-    used,
-  });
+  const used = new Set(songChords);
+  const inKey = new Set(keyChords.map((chord) => chord.symbol));
   return [
-    ...usedSymbols.map((symbol) => describe(symbol, true)),
-    ...keyChords.filter((chord) => !usedSymbols.includes(chord.symbol)).map((chord) => describe(chord.symbol, false)),
+    ...keyChords.map(({ symbol, numeral, primary }) => ({ symbol, numeral, primary, used: used.has(symbol) })),
+    ...[...used]
+      .filter((symbol) => !inKey.has(symbol))
+      .map((symbol) => ({ symbol, numeral: null, primary: false, used: true })),
   ];
 }

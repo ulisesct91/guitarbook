@@ -86,8 +86,8 @@ test('suggests chords from the key and the song, and removes chords', async ({ p
 
   await page.getByRole('button', { name: 'mundo', exact: true }).click();
   const suggestions = page.getByRole('group', { name: 'Acordes sugeridos' });
-  await expect(suggestions.locator('.chord-suggestion__symbol')).toHaveText(['Cadd9', 'G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#dim']);
-  // Already in the song first; the key's primary chords (I, IV, V) are told apart.
+  await expect(suggestions.locator('.chord-suggestion__symbol')).toHaveText(['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#dim', 'Cadd9']);
+  // The key's chords in degree order, primary ones (I, IV, V) told apart; outside chords last.
   await expect(suggestions.getByRole('button', { name: 'Cadd9, ya en la canción' })).toBeVisible();
   await expect(suggestions.getByRole('button', { name: 'G, grado I, principal de la tonalidad' })).toBeVisible();
   await expect(suggestions.getByRole('button', { name: 'Am, grado ii, de la tonalidad' })).toBeVisible();
