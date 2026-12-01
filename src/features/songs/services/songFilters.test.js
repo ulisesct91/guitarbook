@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EMPTY_FILTERS,
   filterSongs,
+  TAG_FILTERS,
   getCategoryOptions,
   getKeyOptions,
   getLibraryNeighbors,
@@ -185,5 +186,20 @@ describe('filtering by tag', () => {
 
   it('counts as an active filter', () => {
     expect(hasActiveFilters(withFilters({ tag: 'easy' }))).toBe(true);
+  });
+
+  it('keeps the songs with at least one tag, or with none', () => {
+    expect(filterSongs(songs, withFilters({ tag: TAG_FILTERS.ANY })).map((song) => song.id)).toEqual(['a', 'b']);
+    expect(filterSongs(songs, withFilters({ tag: TAG_FILTERS.NONE })).map((song) => song.id)).toEqual(['c', 'd']);
+  });
+
+  it('ignores deleted tags when given the active ones', () => {
+    const active = new Set(['easy']);
+    expect(filterSongs(songs, withFilters({ tag: TAG_FILTERS.ANY }), null, active).map((song) => song.id)).toEqual(['a']);
+    expect(filterSongs(songs, withFilters({ tag: TAG_FILTERS.NONE }), null, active).map((song) => song.id)).toEqual([
+      'b',
+      'c',
+      'd',
+    ]);
   });
 });

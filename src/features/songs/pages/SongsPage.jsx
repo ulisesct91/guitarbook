@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
@@ -13,6 +13,7 @@ import { useLyricsSearchIndex, useSongList } from '../hooks/useSongs.js';
 import { saveSongFilters, useSavedSongFilters } from '../services/savedSongFilters.js';
 import {
   filterSongs,
+  TAG_FILTERS,
   findLyricsMatch,
   getCategoryOptions,
   getKeyOptions,
@@ -90,12 +91,19 @@ export default function SongsPage() {
 function FilteredSongs({ songs, filters: requested, onFiltersChange, onQueryChange }) {
   const lyricsIndex = useLyricsSearchIndex();
   const tagList = useTagList().data;
-  const tagOptions = (tagList ?? []).map((tag) => ({ value: tag.id, label: tag.name }));
+  const activeTagIds = useMemo(() => (tagList ? new Set(tagList.map((tag) => tag.id)) : null), [tagList]);
+  const tagOptions = [
+    { value: TAG_FILTERS.ANY, label: 'Con alguna etiqueta' },
+    { value: TAG_FILTERS.NONE, label: 'Sin etiquetas' },
+    ...(tagList ?? []).map((tag) => ({ value: tag.id, label: tag.name })),
+  ];
   // A tag deleted since the filter was chosen no longer narrows the list.
   const filters =
-    tagList && requested.tag && !tagOptions.some((option) => option.value === requested.tag) ? { ...requested, tag: '' } : requested;
+    activeTagIds && requested.tag && !tagOptions.some((option) => option.value === requested.tag)
+      ? { ...requested, tag: '' }
+      : requested;
   // filters.query is already debounced by the search field.
-  const visibleSongs = sortSongs(filterSongs(songs, filters, lyricsIndex), filters.sort);
+  const visibleSongs = sortSongs(filterSongs(songs, filters, lyricsIndex, activeTagIds), filters.sort);
   const lyricsMatch = filters.query.trim() ? (song) => findLyricsMatch(song, filters.query, lyricsIndex) : null;
   return (
     <>
@@ -103,7 +111,7 @@ function FilteredSongs({ songs, filters: requested, onFiltersChange, onQueryChan
         filters={filters}
         onChange={onFiltersChange}
         onQueryChange={onQueryChange}
-        tagOptions={tagOptions}
+        tagOptions={tagList?.length ? tagOptions : []}
         categoryOptions={getCategoryOptions(songs)}
         keyOptions={getKeyOptions(songs)}
       />

@@ -53,6 +53,11 @@ test('creates tags from a song, filters by them and manages them in settings', a
   await page.getByRole('combobox', { name: 'Etiqueta', exact: true }).selectOption({ label: 'Domingo' });
   await expect(songList(page).getByRole('listitem')).toHaveCount(1);
   await expect(songList(page)).toContainText('Cuán grande es Él');
+  await page.getByRole('combobox', { name: 'Etiqueta', exact: true }).selectOption({ label: 'Con alguna etiqueta' });
+  await expect(songList(page).getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('combobox', { name: 'Etiqueta', exact: true }).selectOption({ label: 'Sin etiquetas' });
+  await expect(songList(page).getByRole('listitem')).toHaveCount(1);
+  await expect(songList(page)).toContainText('Wonderwall');
 
   // Taking a tag off a song.
   await openSong(page, 'Cuán grande es Él');

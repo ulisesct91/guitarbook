@@ -17,6 +17,9 @@ export const EMPTY_FILTERS = Object.freeze({
   sort: SORT_ORDERS.TITLE,
 });
 
+/** Special tag filter values; tag ids are UUIDs, so they never collide. */
+export const TAG_FILTERS = Object.freeze({ ANY: 'any', NONE: 'none' });
+
 const PARAM_NAMES = { query: 'q', tag: 'tag', category: 'category', key: 'key', favoritesOnly: 'favorites', sort: 'sort' };
 
 // ignorePunctuation: "¡Me gusta cantar!" sorts under M, not before A.
@@ -66,11 +69,20 @@ function matchesMetadata(song, query) {
   return normalizeSearchText(song.title).includes(query) || normalizeSearchText(song.artist).includes(query);
 }
 
-export function filterSongs(songs, filters = EMPTY_FILTERS, lyricsIndex = null) {
+function matchesTag(song, tag, activeTagIds) {
+  // Songs may still point at deleted tags; those do not count.
+  const tagIds = (song.tag_ids ?? []).filter((id) => !activeTagIds || activeTagIds.has(id));
+  if (tag === TAG_FILTERS.ANY) return tagIds.length > 0;
+  if (tag === TAG_FILTERS.NONE) return tagIds.length === 0;
+  return tagIds.includes(tag);
+}
+
+/** `activeTagIds` (optional Set) leaves deleted tags out of the tag filter. */
+export function filterSongs(songs, filters = EMPTY_FILTERS, lyricsIndex = null, activeTagIds = null) {
   const query = normalizeSearchText(filters.query);
   return songs.filter((song) => {
     if (filters.favoritesOnly && !song.is_favorite) return false;
-    if (filters.tag && !(song.tag_ids ?? []).includes(filters.tag)) return false;
+    if (filters.tag && !matchesTag(song, filters.tag, activeTagIds)) return false;
     if (filters.category && song.category !== filters.category) return false;
     if (filters.key && song.original_key !== filters.key) return false;
     if (!query) return true;
