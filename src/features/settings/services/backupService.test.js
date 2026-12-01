@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase, SYNC_STATUS } from '../../../infrastructure/database/db.js';
 import { createSongPreferencesService } from '../../practice/services/songPreferencesService.js';
 import { createSongService } from '../../songs/services/songService.js';
+import { createTagService } from '../../tags/services/tagService.js';
 import { BACKUP_ERRORS, BackupFormatError, CONFLICT_RESOLUTIONS, createBackupService } from './backupService.js';
 
 function createClock(start = Date.UTC(2026, 0, 1)) {
@@ -28,7 +29,8 @@ function createDevice() {
   const songs = createSongService({ db, now });
   const preferences = createSongPreferencesService({ db, now });
   const backup = createBackupService({ db, songService: songs, now });
-  return { db, songs, preferences, backup };
+  const tags = createTagService({ db, now });
+  return { db, songs, preferences, backup, tags };
 }
 
 let device;
@@ -235,5 +237,25 @@ describe('playlists', () => {
     expect(await other.db.playlist_songs.toArray()).toEqual([{ playlist_id: 'p1', song_id: song.id, position: 0 }]);
     expect(await other.db.playlists.get('p1')).toMatchObject({ version: 1, synced_version: null, sync_status: 'pending' });
     expect(await other.backup.importBackup(parsed)).toMatchObject({ playlistsAdded: 0 });
+  });
+
+  it('backs up tags and the tags of each song, restoring the missing ones', async () => {
+    const sunday = await device.tags.createTag('Domingo');
+    const old = await device.tags.createTag('Vieja');
+    await device.tags.deleteTag(old.id);
+    await device.songs.createSong({ title: 'Himno', tag_ids: [sunday.id] });
+
+    const parsed = other.backup.parseBackup(await roundTrip(device));
+    expect(await other.backup.analyzeBackup(parsed)).toMatchObject({ newTags: 1 });
+    expect(await other.backup.importBackup(parsed)).toMatchObject({ added: 1, tagsAdded: 1 });
+    expect((await other.tags.listTags()).map((tag) => tag.name)).toEqual(['Domingo']);
+    const [song] = await other.songs.listSongs();
+    expect(song.tag_ids).toEqual([sunday.id]);
+    expect(await other.backup.importBackup(parsed)).toMatchObject({ tagsAdded: 0, unchanged: 1 });
+  });
+
+  it('accepts backups made before tags existed', async () => {
+    const text = JSON.stringify({ format: 'guitarbook-backup', version: 1, data: { songs: [] } });
+    expect(other.backup.parseBackup(text).tags).toEqual([]);
   });
 });

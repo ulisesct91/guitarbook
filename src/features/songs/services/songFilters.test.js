@@ -71,9 +71,9 @@ describe('filter helpers', () => {
   });
 
   it('round-trips filters through URL params', () => {
-    const filters = { query: 'oasis', category: 'Rock', key: 'F#m', favoritesOnly: true, sort: 'artist' };
+    const filters = { query: 'oasis', tag: 't1', category: 'Rock', key: 'F#m', favoritesOnly: true, sort: 'artist' };
     const params = writeFiltersToParams(filters);
-    expect(params.toString()).toBe('q=oasis&category=Rock&key=F%23m&favorites=1&sort=artist');
+    expect(params.toString()).toBe('q=oasis&tag=t1&category=Rock&key=F%23m&favorites=1&sort=artist');
     expect(readFiltersFromParams(params)).toEqual(filters);
     expect(readFiltersFromParams(new URLSearchParams())).toEqual(EMPTY_FILTERS);
     expect(writeFiltersToParams(EMPTY_FILTERS).toString()).toBe('');
@@ -167,5 +167,23 @@ describe('getLibraryNeighbors', () => {
     expect(getLibraryNeighbors(library, 'a')).toEqual({ previous: null, next: library[2] });
     expect(getLibraryNeighbors(library, 'c')).toEqual({ previous: library[2], next: null });
     expect(getLibraryNeighbors(library, 'z')).toEqual({ previous: null, next: null });
+  });
+});
+
+describe('filtering by tag', () => {
+  const songs = [
+    { id: 'a', title: 'A', tag_ids: ['easy', 'sunday'] },
+    { id: 'b', title: 'B', tag_ids: ['sunday'] },
+    { id: 'c', title: 'C', tag_ids: [] },
+    { id: 'd', title: 'D' },
+  ];
+
+  it('keeps only the songs that carry the tag', () => {
+    expect(filterSongs(songs, withFilters({ tag: 'sunday' })).map((song) => song.id)).toEqual(['a', 'b']);
+    expect(filterSongs(songs, withFilters({ tag: 'easy' })).map((song) => song.id)).toEqual(['a']);
+  });
+
+  it('counts as an active filter', () => {
+    expect(hasActiveFilters(withFilters({ tag: 'easy' }))).toBe(true);
   });
 });

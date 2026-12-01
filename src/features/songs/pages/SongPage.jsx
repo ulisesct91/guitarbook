@@ -10,6 +10,8 @@ import { SYNC_STATUS } from '../../../infrastructure/database/db.js';
 import { showToast } from '../../../store/toastStore.js';
 import PlaylistNavigation from '../../playlists/components/PlaylistNavigation.jsx';
 import SongPlaylistsDialog from '../../playlists/components/SongPlaylistsDialog.jsx';
+import SongTags from '../../tags/components/SongTags.jsx';
+import SongTagsDialog from '../../tags/components/SongTagsDialog.jsx';
 import { usePlaylist } from '../../playlists/hooks/usePlaylists.js';
 import { PLAYLIST_PARAM, practiceInPlaylistPath } from '../../playlists/utils/playlistNavigation.js';
 import SongChordsPanel from '../../practice/components/SongChordsPanel.jsx';
@@ -46,6 +48,7 @@ function SongDetail({ song }) {
   const display = useSongDisplay(song);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [choosingPlaylists, setChoosingPlaylists] = useState(false);
+  const [editingTags, setEditingTags] = useState(false);
 
   useEffect(() => recordSongOpened(song.id), [song.id]);
 
@@ -68,6 +71,7 @@ function SongDetail({ song }) {
         label="Más acciones"
         items={[
           { label: 'Añadir a listas', icon: 'playlists', onSelect: () => setChoosingPlaylists(true) },
+          { label: 'Etiquetas', icon: 'category', onSelect: () => setEditingTags(true) },
           { label: 'Eliminar', icon: 'trash', danger: true, onSelect: () => setConfirmingDelete(true) },
         ]}
       />
@@ -94,6 +98,7 @@ function SongDetail({ song }) {
           </p>
         )}
         <h1 className="song-hero__title">{formatSongTitle(song.title)}</h1>
+        <SongTags tagIds={song.tag_ids} onEdit={() => setEditingTags(true)} className="song-hero__tags" />
       </header>
 
       {deleteError && <StatusMessage variant="error">{getSongErrorMessage(deleteError)}</StatusMessage>}
@@ -174,6 +179,7 @@ function SongDetail({ song }) {
 
       {playlist ? <PlaylistNavigation playlist={playlist} songId={song.id} /> : <SongbookNavigation songId={song.id} />}
       {choosingPlaylists && <SongPlaylistsDialog song={song} onClose={() => setChoosingPlaylists(false)} />}
+      {editingTags && <SongTagsDialog song={song} onClose={() => setEditingTags(false)} />}
 
       <ConfirmDialog
         open={confirmingDelete}

@@ -174,6 +174,23 @@ export function createSongService({
     return updateSongMetadata(id, { is_favorite: isFavorite }, options);
   }
 
+  /** Replaces the song's tags (none, one or several). */
+  function setSongTags(id, tagIds, options) {
+    return updateSongMetadata(id, { tag_ids: tagIds }, options);
+  }
+
+  /** Puts a tag on a song or takes it off, based on the stored tags (safe for quick taps). */
+  async function setSongTag(id, tagId, present) {
+    await inWriteTransaction(async () => {
+      const song = await loadSongForWrite(id);
+      const current = song.tag_ids ?? [];
+      if (current.includes(tagId) === present) return;
+      const next = present ? [...current, tagId] : current.filter((existing) => existing !== tagId);
+      await db.songs.put(nextRevision(song, normalizeSongMetadata({ tag_ids: next }, { partial: true })));
+    });
+    return getSong(id);
+  }
+
   /** Soft delete: the song and its content stay stored and can be restored. */
   async function deleteSong(id, { expectedVersion } = {}) {
     await inWriteTransaction(async () => {
@@ -313,6 +330,8 @@ export function createSongService({
     updateSongMetadata,
     saveSongContent,
     setFavorite,
+    setSongTags,
+    setSongTag,
     deleteSong,
     restoreSong,
     purgeSong,

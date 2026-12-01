@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie';
 import { getPlaylistService } from '../features/playlists/services/playlistService.js';
 import { getSongService } from '../features/songs/services/songService.js';
+import { getTagService } from '../features/tags/services/tagService.js';
 import { getDatabase, SYNC_STATUS } from '../infrastructure/database/db.js';
 import { createAuthService, createSupabaseClient, createSupabaseRpc } from '../infrastructure/supabase/supabaseServices.js';
 import { createRemoteSongApi } from '../infrastructure/sync/remoteSongApi.js';
@@ -16,10 +17,16 @@ const PERIODIC_SYNC_MS = 5 * 60_000;
  * periodic pull). Loaded lazily and only when Supabase is configured; the
  * app works fully without it. Returns a function that stops everything.
  */
-export async function startSync({ db = getDatabase(), songStore = getSongService(), playlistStore = getPlaylistService() } = {}) {
+export async function startSync({
+  db = getDatabase(),
+  songStore = getSongService(),
+  playlistStore = getPlaylistService(),
+  tagStore = getTagService(),
+} = {}) {
   const client = createSupabaseClient();
   const auth = createAuthService(client);
-  const engine = createSyncEngine({ db, songStore, playlistStore, remote: createRemoteSongApi({ rpc: createSupabaseRpc(client) }) });
+  const remote = createRemoteSongApi({ rpc: createSupabaseRpc(client) });
+  const engine = createSyncEngine({ db, songStore, playlistStore, tagStore, remote });
   const setStore = useSyncStore.setState;
   let user = null;
 

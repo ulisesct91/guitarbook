@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createPlaylistService } from '../../features/playlists/services/playlistService.js';
 import { createSongPreferencesService } from '../../features/practice/services/songPreferencesService.js';
 import { createSongService } from '../../features/songs/services/songService.js';
+import { createTagService } from '../../features/tags/services/tagService.js';
 import { createDatabase, SYNC_STATUS } from '../database/db.js';
 import { createSupabaseTestDatabase } from '../supabase/testing/pgliteSupabase.js';
 import { createRemoteSongApi, SyncNetworkError } from './remoteSongApi.js';
@@ -47,8 +48,9 @@ function createDevice({ clockStart = Date.UTC(2026, 0, 1), remote } = {}) {
   const preferences = createSongPreferencesService({ db, now });
   const api = remote ?? createRemoteSongApi({ rpc: server.rpcAs(USER) });
   const playlists = createPlaylistService({ db, now });
-  const engine = createSyncEngine({ db, songStore: songs, playlistStore: playlists, remote: api, now });
-  const device = { db, songs, preferences, playlists, engine, sync: (userId = USER) => engine.sync(userId) };
+  const tags = createTagService({ db, now });
+  const engine = createSyncEngine({ db, songStore: songs, playlistStore: playlists, tagStore: tags, remote: api, now });
+  const device = { db, songs, preferences, playlists, tags, engine, sync: (userId = USER) => engine.sync(userId) };
   devices.push(device);
   return device;
 }
@@ -58,6 +60,7 @@ let laptop;
 
 beforeEach(async () => {
   await server.pg.exec('truncate public.songs cascade');
+  await server.pg.exec('truncate public.tags');
   phone = createDevice();
   laptop = createDevice({ clockStart: Date.UTC(2026, 0, 2) });
 });
@@ -205,7 +208,13 @@ describe('conflicts', () => {
 
     await phone.sync();
     expect((await phone.songs.getSong(song.id)).title).toBe('Uploading');
-    device.engine = createSyncEngine({ db: device.db, songStore: device.songs, playlistStore: device.playlists, remote: api });
+    device.engine = createSyncEngine({
+      db: device.db,
+      songStore: device.songs,
+      playlistStore: device.playlists,
+      tagStore: device.tags,
+      remote: api,
+    });
     await device.engine.sync(USER);
     await phone.sync();
     expect((await phone.songs.getSong(song.id)).title).toBe('Typed during upload');
@@ -444,5 +453,63 @@ describe('failures', () => {
     await phone.songs.createSong({ title: 'Mine' });
     await phone.sync(USER);
     await expect(phone.sync(OTHER_USER)).rejects.toBeInstanceOf(AccountMismatchError);
+  });
+});
+
+describe('tags', () => {
+  it('brings tags and the songs that carry them to the other device', async () => {
+    const sunday = await phone.tags.createTag('Domingo');
+    const easy = await phone.tags.createTag('Fácil');
+    const song = await phone.songs.createSong({ title: 'Cuán grande es Él' });
+    await phone.songs.setSongTags(song.id, [sunday.id, easy.id]);
+
+    expect(await phone.sync()).toMatchObject({ pushed: 1, tagsPushed: 2, errors: [] });
+    expect(await laptop.sync()).toMatchObject({ pulled: 1, tagsPulled: 2, errors: [] });
+
+    expect((await laptop.tags.listTags()).map((tag) => tag.name)).toEqual(['Domingo', 'Fácil']);
+    expect((await laptop.songs.getSong(song.id)).tag_ids).toEqual([sunday.id, easy.id].sort());
+    expect(await laptop.db.tags.get(sunday.id)).toMatchObject({ sync_status: SYNC_STATUS.SYNCED, synced_version: 1 });
+  });
+
+  it('removing a tag from a song reaches the other device', async () => {
+    const tag = await phone.tags.createTag('Domingo');
+    const song = await phone.songs.createSong({ title: 'Himno', tag_ids: [tag.id] });
+    await phone.sync();
+    await laptop.sync();
+
+    await laptop.songs.setSongTags(song.id, []);
+    await laptop.sync();
+    await phone.sync();
+    expect((await phone.songs.getSong(song.id)).tag_ids).toEqual([]);
+  });
+
+  it('keeps the most recent change when a tag changed on both devices', async () => {
+    const tag = await phone.tags.createTag('Domingo');
+    await phone.sync();
+    await laptop.sync();
+
+    // The laptop clock runs a day ahead, so its rename is the most recent.
+    await phone.tags.renameTag(tag.id, 'Dominical');
+    await laptop.tags.renameTag(tag.id, 'Misa');
+    await phone.sync();
+    await laptop.sync();
+    await phone.sync();
+
+    expect((await phone.tags.listTags()).map((item) => item.name)).toEqual(['Misa']);
+    expect((await laptop.tags.listTags()).map((item) => item.name)).toEqual(['Misa']);
+    expect(await phone.db.tags.get(tag.id)).toMatchObject({ sync_status: SYNC_STATUS.SYNCED });
+  });
+
+  it('a deleted tag disappears on the other device while songs keep working', async () => {
+    const tag = await phone.tags.createTag('Domingo');
+    const song = await phone.songs.createSong({ title: 'Himno', tag_ids: [tag.id] });
+    await phone.sync();
+    await laptop.sync();
+
+    await phone.tags.deleteTag(tag.id);
+    await phone.sync();
+    await laptop.sync();
+    expect(await laptop.tags.listTags()).toEqual([]);
+    expect(await laptop.songs.getSong(song.id)).toMatchObject({ title: 'Himno' });
   });
 });

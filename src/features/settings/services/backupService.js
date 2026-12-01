@@ -3,6 +3,7 @@ import { createId as defaultCreateId } from '../../../utils/createId.js';
 import { normalizePreferenceChanges } from '../../practice/utils/practiceSettings.js';
 import { EDITABLE_SONG_FIELDS, normalizeSongContent, normalizeSongMetadata } from '../../songs/services/songModel.js';
 import { getSongService } from '../../songs/services/songService.js';
+import { normalizeTagName } from '../../tags/services/tagService.js';
 
 export const BACKUP_FORMAT = 'guitarbook-backup';
 export const BACKUP_VERSION = 1;
@@ -20,6 +21,7 @@ export const BACKUP_ERRORS = Object.freeze({
   NEWER_VERSION: 'newer-version',
   INVALID_SONG: 'invalid-song',
   INVALID_PLAYLIST: 'invalid-playlist',
+  INVALID_TAG: 'invalid-tag',
 });
 
 export class BackupFormatError extends Error {
@@ -120,6 +122,21 @@ function validatePlaylist(input) {
   };
 }
 
+function validateTag(input) {
+  try {
+    if (!input || typeof input.id !== 'string' || input.id === '') throw new Error('missing id');
+    return {
+      id: input.id,
+      name: normalizeTagName(input.name),
+      created_at: isTimestamp(input.created_at) ? input.created_at : null,
+      updated_at: isTimestamp(input.updated_at) ? input.updated_at : null,
+      deleted_at: isTimestamp(input.deleted_at) ? input.deleted_at : null,
+    };
+  } catch {
+    throw new BackupFormatError(BACKUP_ERRORS.INVALID_TAG, String(input?.name ?? input?.id ?? '?'));
+  }
+}
+
 /**
  * JSON backup and restore of everything stored on this device. Restoring
  * adds what is missing, skips what is identical and never overwrites a
@@ -139,6 +156,7 @@ export function createBackupService({
     db.playlists,
     db.playlist_songs,
     db.song_preferences,
+    db.tags,
   ];
 
   async function exportBackup() {
@@ -164,7 +182,9 @@ export function createBackupService({
           .map((entry) => entry.song_id),
       }));
 
-      return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exported_at: now(), data: { songs, playlists } };
+      const tags = (await db.tags.toArray()).map((tag) => pick(tag, ['id', 'name', 'created_at', 'updated_at', 'deleted_at']));
+
+      return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exported_at: now(), data: { songs, playlists, tags } };
     });
   }
 
@@ -189,7 +209,9 @@ export function createBackupService({
       ids.add(song.id);
     }
     const playlists = (raw.data.playlists ?? []).map(validatePlaylist);
-    return { exportedAt: isTimestamp(raw.exported_at) ? raw.exported_at : null, songs, playlists };
+    // Backups made before tags existed have none.
+    const tags = (raw.data.tags ?? []).map(validateTag);
+    return { exportedAt: isTimestamp(raw.exported_at) ? raw.exported_at : null, songs, playlists, tags };
   }
 
   async function classifySongs(backup) {
@@ -201,6 +223,11 @@ export function createBackupService({
       else result.conflicts.push({ local, incoming });
     }
     return result;
+  }
+
+async function countNewTags(backup) {
+    const existing = await db.tags.bulkGet(backup.tags.map((tag) => tag.id));
+    return backup.tags.filter((tag, index) => !existing[index] && !tag.deleted_at).length;
   }
 
   /** Preview of what restoring would do, for the confirmation dialog. */
@@ -219,6 +246,7 @@ export function createBackupService({
         backupUpdatedAt: incoming.updated_at,
       })),
       newPlaylists: backup.playlists.filter((playlist) => !existingPlaylists.has(playlist.id)).length,
+      newTags: await countNewTags(backup),
     };
   }
 
@@ -239,7 +267,25 @@ export function createBackupService({
     }
 
     return db.transaction('rw', allTables, async () => {
-      const summary = { added: 0, unchanged: 0, replaced: 0, copied: 0, keptLocal: 0, playlistsAdded: 0 };
+      const summary = { added: 0, unchanged: 0, replaced: 0, copied: 0, keptLocal: 0, playlistsAdded: 0, tagsAdded: 0 };
+
+      // Tags first: restored songs refer to them. Existing tags are left as they are.
+      for (const tag of backup.tags) {
+        if (await db.tags.get(tag.id)) continue;
+        const timestamp = now();
+        await db.tags.add({
+          id: tag.id,
+          user_id: null,
+          name: tag.name,
+          version: 1,
+          synced_version: null,
+          created_at: tag.created_at ?? timestamp,
+          updated_at: tag.updated_at ?? timestamp,
+          deleted_at: tag.deleted_at,
+          sync_status: SYNC_STATUS.PENDING,
+        });
+        if (!tag.deleted_at) summary.tagsAdded += 1;
+      }
       const songs = await classifySongs(backup);
       summary.unchanged = songs.unchanged.length;
 

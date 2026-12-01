@@ -32,8 +32,8 @@ export default function RestoreBackupDialog({ backup, preview, onCancel, onResto
     [backup, resolution],
   );
   const { run, pending, error } = useAsyncAction(restore);
-  const { added, unchanged, conflicts, newPlaylists } = preview;
-  const nothingToDo = added.length === 0 && conflicts.length === 0 && newPlaylists === 0;
+  const { added, unchanged, conflicts, newPlaylists, newTags } = preview;
+  const nothingToDo = added.length === 0 && conflicts.length === 0 && newPlaylists === 0 && newTags === 0;
 
   return (
     <Modal title="Restaurar copia de seguridad" onClose={pending ? () => {} : onCancel}>
@@ -53,6 +53,7 @@ export default function RestoreBackupDialog({ backup, preview, onCancel, onResto
           </li>
         )}
         {newPlaylists > 0 && <li>{plural(newPlaylists, 'lista nueva', 'listas nuevas')} se añadirán.</li>}
+        {newTags > 0 && <li>{plural(newTags, 'etiqueta nueva', 'etiquetas nuevas')} se añadirán.</li>}
       </ul>
 
       {conflicts.length > 0 && (

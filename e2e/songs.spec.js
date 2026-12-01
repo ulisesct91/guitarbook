@@ -70,6 +70,31 @@ test('searches and filters, keeping filters and data after reload', async ({ pag
   await expect(page.getByText('1 de 3 canciones')).toBeVisible();
 });
 
+test('keeps the library filters when leaving and coming back, until they are cleared', async ({ page }) => {
+  await createSong(page, { title: 'Wonderwall', key: 'F#m', category: 'Rock' });
+  await createSong(page, { title: 'Hallelujah', key: 'C', category: 'Balada' });
+
+  await page.goto('/songs');
+  await page.getByLabel('Categoría').selectOption('Rock');
+  await expect(songList(page).getByRole('listitem')).toHaveCount(1);
+
+  // Another section, then back through the navigation (a plain /songs link).
+  await page.locator('nav a[href="/"]:visible').first().click();
+  await expect(page).not.toHaveURL(/\/songs/);
+  await page.locator('nav a[href="/songs"]:visible').click();
+  await expect(page).toHaveURL(/category=Rock/);
+  await expect(songList(page).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByLabel('Categoría')).toHaveValue('Rock');
+
+  // Clearing is the only way to drop them, and it sticks.
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+  await expect(songList(page).getByRole('listitem')).toHaveCount(2);
+  await page.locator('nav a[href="/"]:visible').first().click();
+  await page.locator('nav a[href="/songs"]:visible').click();
+  await expect(songList(page).getByRole('listitem')).toHaveCount(2);
+  await expect(page).not.toHaveURL(/category=/);
+});
+
 test('marks favorites from the list and shows them on the home page', async ({ page }) => {
   await createSong(page, { title: 'Blackbird', artist: 'The Beatles' });
   await createSong(page, { title: 'Hurt', artist: 'Johnny Cash' });

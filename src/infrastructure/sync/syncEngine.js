@@ -1,5 +1,6 @@
 import { SYNC_STATUS } from '../database/db.js';
 import { createPlaylistSync } from './playlistSync.js';
+import { createTagSync } from './tagSync.js';
 import { AccountMismatchError, CONFLICT_CHOICES } from './syncTypes.js';
 
 export { AccountMismatchError, CONFLICT_CHOICES } from './syncTypes.js';
@@ -13,7 +14,18 @@ const PAGE_SIZE = 100;
 // short window; applying a change twice is harmless.
 const PULL_OVERLAP_MS = 60_000;
 
-const SONG_FIELDS = ['title', 'artist', 'original_key', 'category', 'is_favorite', 'version', 'created_at', 'updated_at', 'deleted_at'];
+const SONG_FIELDS = [
+  'title',
+  'artist',
+  'original_key',
+  'category',
+  'is_favorite',
+  'tag_ids',
+  'version',
+  'created_at',
+  'updated_at',
+  'deleted_at',
+];
 const PREFERENCE_FIELDS = ['transpose_semitones', 'notation', 'font_size', 'scroll_speed'];
 
 function pick(object, fields) {
@@ -46,6 +58,7 @@ function plainSections(sections) {
 function fingerprint(song, sections) {
   return JSON.stringify({
     ...pick(song, ['title', 'artist', 'original_key', 'category', 'is_favorite']),
+    tag_ids: [...(song.tag_ids ?? [])].sort(),
     deleted: Boolean(song.deleted_at),
     sections: plainSections(sections),
   });
@@ -64,9 +77,9 @@ function shiftTimestamp(iso, ms) {
  *    no pending edits. If both sides changed, the remote copy is kept aside
  *    as a conflict and the user decides; nothing is overwritten silently.
  *
- * `songStore` and `playlistStore` are the local services, `remote` the cloud API.
+ * `songStore`, `playlistStore` and `tagStore` are the local services, `remote` the cloud API.
  */
-export function createSyncEngine({ db, songStore, playlistStore, remote, now = () => new Date().toISOString() }) {
+export function createSyncEngine({ db, songStore, playlistStore, tagStore, remote, now = () => new Date().toISOString() }) {
   async function getState(key) {
     return (await db.sync_state.get(key))?.value ?? null;
   }
@@ -277,6 +290,7 @@ export function createSyncEngine({ db, songStore, playlistStore, remote, now = (
   }
 
   const playlistSync = createPlaylistSync({ db, playlistStore, remote, getState, setState, now });
+  const tagSync = createTagSync({ db, tagStore, remote, getState, setState, now });
 
   /**
    * One full round: push, then pull. Network errors reject (the scheduler
@@ -284,13 +298,24 @@ export function createSyncEngine({ db, songStore, playlistStore, remote, now = (
    */
   async function sync(userId) {
     await claimDevice(userId);
-    const summary = { pushed: 0, pulled: 0, conflicts: 0, preferencesPushed: 0, playlistsPushed: 0, playlistsPulled: 0 };
+    const summary = {
+      pushed: 0,
+      pulled: 0,
+      conflicts: 0,
+      preferencesPushed: 0,
+      playlistsPushed: 0,
+      playlistsPulled: 0,
+      tagsPushed: 0,
+      tagsPulled: 0,
+    };
     const errors = [];
     await push(summary, errors);
     await pullSongs(summary);
     await pullPreferences();
     await playlistSync.push(summary, errors);
     await playlistSync.pull(summary);
+    await tagSync.push(summary, errors);
+    await tagSync.pull(summary);
     return { ...summary, errors };
   }
 

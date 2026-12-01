@@ -18,6 +18,8 @@ export function getBackupErrorMessage(error) {
       return `La copia está dañada: hay una canción con datos no válidos (${error.detail}). No se ha restaurado nada.`;
     case BACKUP_ERRORS.INVALID_PLAYLIST:
       return 'La copia está dañada: hay una lista con datos no válidos. No se ha restaurado nada.';
+    case BACKUP_ERRORS.INVALID_TAG:
+      return 'La copia está dañada: hay una etiqueta con datos no válidos. No se ha restaurado nada.';
     default:
       return 'No se pudo leer la copia de seguridad.';
   }

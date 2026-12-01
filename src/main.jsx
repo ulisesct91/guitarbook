@@ -11,6 +11,7 @@ import './styles/chords.css';
 import './styles/settings.css';
 import './styles/playlists.css';
 import './styles/home.css';
+import './styles/tags.css';
 
 requestPersistentStorage();
 

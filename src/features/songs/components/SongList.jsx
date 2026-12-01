@@ -5,6 +5,7 @@ import { getTitleInitial } from '../services/songFilters.js';
 import FavoriteButton from './FavoriteButton.jsx';
 import SongKeyBadge from './SongKeyBadge.jsx';
 import { formatSongTitle } from '../utils/formatSongTitle.js';
+import SongTags from '../../tags/components/SongTags.jsx';
 
 /**
  * `lyricsMatch(song)` optionally returns the lyrics line a search found.
@@ -49,6 +50,7 @@ function SongListEntry({ letter, song, preferences, lyricsMatch }) {
           {(song.artist || song.category) && (
             <span className="song-list__artist">{[song.artist, song.category].filter(Boolean).join(' · ')}</span>
           )}
+          <SongTags tagIds={song.tag_ids} className="song-list__tags" />
           <LyricsMatch line={lyricsMatch?.(song)} />
         </Link>
         <SongKeyBadge keys={describeSongKeys(song.original_key, preferences.get(song.id))} />

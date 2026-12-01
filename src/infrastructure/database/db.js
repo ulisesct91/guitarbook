@@ -33,6 +33,12 @@ function defineSchema(db) {
     sync_conflicts: 'song_id',
     sync_state: 'key',
   });
+
+  // v3 – tags. Songs gain tag_ids (not indexed: filtering is in memory), so
+  // existing rows need no upgrade; a missing tag_ids means no tags.
+  db.version(3).stores({
+    tags: 'id, name, updated_at, deleted_at, sync_status',
+  });
 }
 
 /**

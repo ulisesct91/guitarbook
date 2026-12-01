@@ -12,8 +12,11 @@ const SORT_OPTIONS = [
 
 const asOptions = (values) => values.map((value) => ({ value, label: value }));
 
-/** `onQueryChange` receives the search text after a pause in typing. */
-export default function SongFilters({ filters, onChange, onQueryChange, categoryOptions, keyOptions }) {
+/**
+ * `onQueryChange` receives the search text after a pause in typing.
+ * `tagOptions` are { value: id, label: name } of the existing tags.
+ */
+export default function SongFilters({ filters, onChange, onQueryChange, tagOptions = [], categoryOptions, keyOptions }) {
   const update = (changes) => onChange({ ...filters, ...changes });
 
   return (
@@ -21,9 +24,30 @@ export default function SongFilters({ filters, onChange, onQueryChange, category
       <SongSearchField value={filters.query} onSearch={onQueryChange} />
 
       <div className="song-filters__row">
+        <label className={`filter-pill ${filters.favoritesOnly ? 'filter-pill--active' : ''}`}>
+          <input
+            type="checkbox"
+            className="filter-pill__check"
+            checked={filters.favoritesOnly}
+            onChange={(event) => update({ favoritesOnly: event.target.checked })}
+          />
+          <Icon name="star" size={15} filled={filters.favoritesOnly} />
+          <span>Solo favoritas</span>
+        </label>
+
+        {tagOptions.length > 0 && (
+          <FilterSelect
+            label="Etiqueta"
+            icon="category"
+            placeholder="Etiquetas"
+            value={filters.tag}
+            options={tagOptions}
+            onChange={(tag) => update({ tag })}
+          />
+        )}
         <FilterSelect
           label="Categoría"
-          icon="category"
+          icon="folder"
           placeholder="Categorías"
           value={filters.category}
           options={asOptions(categoryOptions)}
@@ -45,17 +69,6 @@ export default function SongFilters({ filters, onChange, onQueryChange, category
           active={false}
           onChange={(sort) => update({ sort })}
         />
-
-        <label className={`filter-pill ${filters.favoritesOnly ? 'filter-pill--active' : ''}`}>
-          <input
-            type="checkbox"
-            className="filter-pill__check"
-            checked={filters.favoritesOnly}
-            onChange={(event) => update({ favoritesOnly: event.target.checked })}
-          />
-          <Icon name="star" size={15} filled={filters.favoritesOnly} />
-          <span>Solo favoritas</span>
-        </label>
 
         {hasActiveFilters(filters) && (
           <button

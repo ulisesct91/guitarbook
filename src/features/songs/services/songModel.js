@@ -11,7 +11,7 @@ export const SECTION_TYPES = Object.freeze({
   CUSTOM: 'custom',
 });
 
-export const EDITABLE_SONG_FIELDS = Object.freeze(['title', 'artist', 'original_key', 'category', 'is_favorite']);
+export const EDITABLE_SONG_FIELDS = Object.freeze(['title', 'artist', 'original_key', 'category', 'is_favorite', 'tag_ids']);
 
 export class SongValidationError extends Error {
   constructor(issues) {
@@ -62,6 +62,16 @@ export function normalizeSongMetadata(input, { partial = false } = {}) {
       } catch {
         issues.push({ path: 'original_key', message: `"${key}" is not a valid key` });
       }
+    }
+  }
+
+  if (has('tag_ids')) {
+    const value = input.tag_ids ?? [];
+    if (!Array.isArray(value) || value.some((id) => typeof id !== 'string' || id === '')) {
+      issues.push({ path: 'tag_ids', message: 'must be a list of tag ids' });
+    } else {
+      // A set, kept sorted so the same tags always compare equal (sync, backups).
+      result.tag_ids = [...new Set(value)].sort();
     }
   }
 

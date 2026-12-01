@@ -33,5 +33,7 @@ export function createRemoteSongApi({ rpc }) {
     pushPlaylist: (playlist, songIds, baseVersion) =>
       rpc('push_playlist', { p_playlist: playlist, p_song_ids: songIds, p_base_version: baseVersion }),
     pullPlaylists: (cursor, limit) => rpc('pull_playlists', { p_since: cursor.at, p_since_id: cursor.id, p_limit: limit }),
+    pushTag: (tag, baseVersion) => rpc('push_tag', { p_tag: tag, p_base_version: baseVersion }),
+    pullTags: (cursor, limit) => rpc('pull_tags', { p_since: cursor.at, p_since_id: cursor.id, p_limit: limit }),
   };
 }

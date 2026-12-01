@@ -8,9 +8,16 @@ export const SORT_ORDERS = Object.freeze({
 /** Wait after the last keystroke before searching (lyrics search scans every song). */
 export const SEARCH_DEBOUNCE_MS = 250;
 
-export const EMPTY_FILTERS = Object.freeze({ query: '', category: '', key: '', favoritesOnly: false, sort: SORT_ORDERS.TITLE });
+export const EMPTY_FILTERS = Object.freeze({
+  query: '',
+  tag: '',
+  category: '',
+  key: '',
+  favoritesOnly: false,
+  sort: SORT_ORDERS.TITLE,
+});
 
-const PARAM_NAMES = { query: 'q', category: 'category', key: 'key', favoritesOnly: 'favorites', sort: 'sort' };
+const PARAM_NAMES = { query: 'q', tag: 'tag', category: 'category', key: 'key', favoritesOnly: 'favorites', sort: 'sort' };
 
 // ignorePunctuation: "¡Me gusta cantar!" sorts under M, not before A.
 const textCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true, ignorePunctuation: true });
@@ -63,6 +70,7 @@ export function filterSongs(songs, filters = EMPTY_FILTERS, lyricsIndex = null) 
   const query = normalizeSearchText(filters.query);
   return songs.filter((song) => {
     if (filters.favoritesOnly && !song.is_favorite) return false;
+    if (filters.tag && !(song.tag_ids ?? []).includes(filters.tag)) return false;
     if (filters.category && song.category !== filters.category) return false;
     if (filters.key && song.original_key !== filters.key) return false;
     if (!query) return true;
@@ -88,7 +96,7 @@ export function findLyricsMatch(song, rawQuery, lyricsIndex) {
 }
 
 export function hasActiveFilters(filters) {
-  return Boolean(filters.query.trim() || filters.category || filters.key || filters.favoritesOnly);
+  return Boolean(filters.query.trim() || filters.tag || filters.category || filters.key || filters.favoritesOnly);
 }
 
 function uniqueSorted(values) {
@@ -127,6 +135,7 @@ export function getRecentSongs(songs, limit = 5) {
 export function readFiltersFromParams(params) {
   return {
     query: params.get(PARAM_NAMES.query) ?? '',
+    tag: params.get(PARAM_NAMES.tag) ?? '',
     category: params.get(PARAM_NAMES.category) ?? '',
     key: params.get(PARAM_NAMES.key) ?? '',
     favoritesOnly: params.get(PARAM_NAMES.favoritesOnly) === '1',
@@ -137,6 +146,7 @@ export function readFiltersFromParams(params) {
 export function writeFiltersToParams(filters) {
   const params = new URLSearchParams();
   if (filters.query) params.set(PARAM_NAMES.query, filters.query);
+  if (filters.tag) params.set(PARAM_NAMES.tag, filters.tag);
   if (filters.category) params.set(PARAM_NAMES.category, filters.category);
   if (filters.key) params.set(PARAM_NAMES.key, filters.key);
   if (filters.favoritesOnly) params.set(PARAM_NAMES.favoritesOnly, '1');

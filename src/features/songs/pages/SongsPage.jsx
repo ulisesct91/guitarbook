@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import EmptyState from '../../../components/ui/EmptyState.jsx';
 import Icon from '../../../components/ui/Icon.jsx';
@@ -8,7 +8,9 @@ import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import { LOAD_STATUS } from '../../../hooks/useObservable.js';
 import SongFilters from '../components/SongFilters.jsx';
 import SongList from '../components/SongList.jsx';
+import { useTagList } from '../../tags/hooks/useTags.js';
 import { useLyricsSearchIndex, useSongList } from '../hooks/useSongs.js';
+import { saveSongFilters, useSavedSongFilters } from '../services/savedSongFilters.js';
 import {
   filterSongs,
   findLyricsMatch,
@@ -23,13 +25,33 @@ import {
 export default function SongsPage() {
   const { status, data: songs } = useSongList();
   const [searchParams, setSearchParams] = useSearchParams();
+  const savedSearch = useSavedSongFilters((state) => state.search);
   const filters = readFiltersFromParams(searchParams);
+  // Filters are saved only when the user changes them, so clearing them sticks.
+  const setFilters = useCallback(
+    (next) => {
+      const params = writeFiltersToParams(next);
+      saveSongFilters(params);
+      setSearchParams(params, { replace: true });
+    },
+    [setSearchParams],
+  );
   // Merges into the current URL so a search never undoes another filter change.
   const setQuery = useCallback(
     (query) =>
-      setSearchParams((current) => writeFiltersToParams({ ...readFiltersFromParams(current), query }), { replace: true }),
+      setSearchParams(
+        (current) => {
+          const params = writeFiltersToParams({ ...readFiltersFromParams(current), query });
+          saveSongFilters(params);
+          return params;
+        },
+        { replace: true },
+      ),
     [setSearchParams],
   );
+
+  // Coming back from another section (plain /songs): bring the last filters back.
+  if (searchParams.toString() === '' && savedSearch) return <Navigate to={{ search: savedSearch }} replace />;
 
   const newSongLink = (
     <Link to="/songs/new" className="button button--primary">
@@ -57,7 +79,7 @@ export default function SongsPage() {
         <FilteredSongs
           songs={songs}
           filters={filters}
-          onFiltersChange={(next) => setSearchParams(writeFiltersToParams(next), { replace: true })}
+          onFiltersChange={setFilters}
           onQueryChange={setQuery}
         />
       )}
@@ -65,8 +87,13 @@ export default function SongsPage() {
   );
 }
 
-function FilteredSongs({ songs, filters, onFiltersChange, onQueryChange }) {
+function FilteredSongs({ songs, filters: requested, onFiltersChange, onQueryChange }) {
   const lyricsIndex = useLyricsSearchIndex();
+  const tagList = useTagList().data;
+  const tagOptions = (tagList ?? []).map((tag) => ({ value: tag.id, label: tag.name }));
+  // A tag deleted since the filter was chosen no longer narrows the list.
+  const filters =
+    tagList && requested.tag && !tagOptions.some((option) => option.value === requested.tag) ? { ...requested, tag: '' } : requested;
   // filters.query is already debounced by the search field.
   const visibleSongs = sortSongs(filterSongs(songs, filters, lyricsIndex), filters.sort);
   const lyricsMatch = filters.query.trim() ? (song) => findLyricsMatch(song, filters.query, lyricsIndex) : null;
@@ -76,6 +103,7 @@ function FilteredSongs({ songs, filters, onFiltersChange, onQueryChange }) {
         filters={filters}
         onChange={onFiltersChange}
         onQueryChange={onQueryChange}
+        tagOptions={tagOptions}
         categoryOptions={getCategoryOptions(songs)}
         keyOptions={getKeyOptions(songs)}
       />

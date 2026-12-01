@@ -394,4 +394,16 @@ describe('persistence', () => {
     expect(await createSongService({ db: reopened }).getSong(created.id)).toEqual(created);
     await reopened.delete();
   });
+
+  it('puts tags on a song and takes them off, as a sorted set', async () => {
+    const song = await service.createSong({ title: 'Himno' });
+    expect(song.tag_ids).toEqual([]);
+    await service.setSongTag(song.id, 'b', true);
+    await service.setSongTag(song.id, 'a', true);
+    await service.setSongTag(song.id, 'a', true);
+    expect((await service.getSong(song.id)).tag_ids).toEqual(['a', 'b']);
+    const untagged = await service.setSongTag(song.id, 'b', false);
+    expect(untagged).toMatchObject({ tag_ids: ['a'], version: 4, sync_status: SYNC_STATUS.PENDING });
+    await expect(service.setSongTags(song.id, ['x', 7])).rejects.toThrow(/tag_ids/);
+  });
 });
