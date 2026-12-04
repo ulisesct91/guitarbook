@@ -8,6 +8,7 @@ import { PLAYLIST_PARAM, practiceInPlaylistPath, songInPlaylistPath } from '../.
 import SongLoadState from '../../songs/components/SongLoadState.jsx';
 import { useSong } from '../../songs/hooks/useSongs.js';
 import PracticeToolbar from '../components/PracticeToolbar.jsx';
+import TextSizeControl from '../components/TextSizeControl.jsx';
 import SongLyricsView from '../components/SongLyricsView.jsx';
 import { useAutoScroll } from '../hooks/useAutoScroll.js';
 import { useFullscreen } from '../hooks/useFullscreen.js';
@@ -16,9 +17,10 @@ import { useSongDisplay } from '../hooks/useSongDisplay.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { recordSongOpened } from '../services/recentSongsStore.js';
 import { formatSemitones, scrollPixelsPerSecond } from '../utils/practiceSettings.js';
+import { formatHymnReference } from '../../songs/utils/formatHymnReference.js';
 import { formatSongTitle } from '../../songs/utils/formatSongTitle.js';
 
-/** Dedicated practice screen: no app navigation, lyrics first, dark by default (light on demand). */
+/** Dedicated practice screen, styled like sing mode: no app navigation, lyrics and chords first, dark by default. */
 export default function PracticePage() {
   const { id } = useParams();
   const songResult = useSong(id);
@@ -51,39 +53,36 @@ function Practice({ song, theme }) {
   });
 
   const backTo = playlistId ? songInPlaylistPath(song.id, playlistId) : `/songs/${song.id}`;
+  const eyebrow = [formatHymnReference(song), song.artist].filter(Boolean).join(' · ');
 
   return (
     <>
-      <header className="practice-header">
-        <Link to={backTo} className="icon-button practice-header__exit" aria-label="Salir de la práctica">
+      <header className="practice-bar">
+        <Link to={backTo} className="icon-button" aria-label="Salir de la práctica">
           <Icon name="back" />
         </Link>
-        <div className="practice-header__title">
-          <h1>{formatSongTitle(song.title)}</h1>
-          {song.artist && <p>{song.artist}</p>}
-        </div>
-        <p className="practice-header__keys" aria-label="Tonalidad">
-          {display.originalKey && (
-            <span>
-              Original <strong>{display.originalKey}</strong>
-            </span>
-          )}
-          <span>
-            Tocando{' '}
-            <strong className="practice-header__current" data-testid="practice-key">
-              {display.practiceKey ?? (display.semitones === 0 ? 'Original' : `${formatSemitones(display.semitones)} semitonos`)}
-              {display.practiceKey && display.semitones !== 0 && ` (${formatSemitones(display.semitones)})`}
-            </strong>
-          </span>
-        </p>
+        <span className="practice-bar__spacer" />
+        {display.ready && <TextSizeControl fontSize={preferences.font_size} onChange={display.updatePreferences} />}
         <button
           type="button"
-          className="icon-button practice-header__theme"
+          className="icon-button"
           aria-label={theme.dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          data-tooltip={theme.dark ? 'Modo claro' : 'Modo oscuro'}
           onClick={theme.toggle}
         >
           <Icon name={theme.dark ? 'sun' : 'moon'} />
         </button>
+        {fullscreen.supported && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={fullscreen.active ? 'Salir de pantalla completa' : 'Pantalla completa'}
+            aria-pressed={fullscreen.active}
+            onClick={fullscreen.toggle}
+          >
+            <Icon name={fullscreen.active ? 'shrink' : 'expand'} />
+          </button>
+        )}
       </header>
 
       {display.preferencesError && (
@@ -91,6 +90,24 @@ function Practice({ song, theme }) {
       )}
 
       <main className="practice-page__content">
+        <header className="practice-song__header">
+          {eyebrow && <p className="practice-song__eyebrow">{eyebrow}</p>}
+          <h1 className="practice-song__title">{formatSongTitle(song.title)}</h1>
+          <p className="practice-song__keys" aria-label="Tonalidad">
+            <span>
+              Tono{' '}
+              <strong className="practice-song__current" data-testid="practice-key">
+                {display.practiceKey ?? (display.semitones === 0 ? 'Original' : `${formatSemitones(display.semitones)} semitonos`)}
+                {display.practiceKey && display.semitones !== 0 && ` (${formatSemitones(display.semitones)})`}
+              </strong>
+            </span>
+            {display.originalKey && (
+              <span>
+                Original <strong>{display.originalKey}</strong>
+              </span>
+            )}
+          </p>
+        </header>
         {song.sections.length === 0 ? (
           <StatusMessage title="Sin letra todavía">Usa «Editar» en la canción para pegar la letra y poner los acordes.</StatusMessage>
         ) : (
@@ -120,7 +137,6 @@ function Practice({ song, theme }) {
           onChange={display.updatePreferences}
           scrolling={scrolling}
           onToggleScroll={() => setScrolling((value) => !value)}
-          fullscreen={fullscreen}
         />
       )}
     </>

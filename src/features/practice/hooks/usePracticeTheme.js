@@ -1,7 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { PRACTICE_THEMES, resolveTheme, useAppearanceStore } from '../../../store/appearanceStore.js';
+import { PRACTICE_THEMES, resolveScreenTheme, useAppearanceStore } from '../../../store/appearanceStore.js';
 
-const THEME_COLORS = { light: '#f6f3ea', dark: '#121814' };
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
 const subscribeToSystemTheme = (onChange) => {
   const query = darkQuery();
@@ -12,32 +11,22 @@ const subscribeToSystemTheme = (onChange) => {
 /**
  * The practice screen can have its own light or dark look, whatever the app
  * theme is ("Modo práctica" in Ajustes, or the sun / moon button while
- * practising). Returns whether it is dark and a toggle.
+ * practising). Marks the screen as open (the app applies the theme) and
+ * returns whether it is dark and a toggle.
  */
 export function usePracticeTheme() {
+  const theme = useAppearanceStore((state) => state.theme);
   const practiceTheme = useAppearanceStore((state) => state.practiceTheme);
-  const appTheme = useAppearanceStore((state) => state.theme);
   const setPracticeTheme = useAppearanceStore((state) => state.setPracticeTheme);
+  const setPracticeOpen = useAppearanceStore((state) => state.setPracticeOpen);
   const systemDark = useSyncExternalStore(subscribeToSystemTheme, () => darkQuery().matches, () => false);
-  const resolved = practiceTheme === PRACTICE_THEMES.APP ? resolveTheme(appTheme, systemDark) : practiceTheme;
 
   useEffect(() => {
-    if (practiceTheme === PRACTICE_THEMES.APP) return undefined;
-    const root = document.documentElement;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const previousTheme = root.dataset.theme;
-    const previousColor = meta?.getAttribute('content');
-    root.dataset.theme = practiceTheme;
-    root.classList.toggle('theme-dark', practiceTheme === PRACTICE_THEMES.DARK);
-    meta?.setAttribute('content', THEME_COLORS[practiceTheme]);
-    return () => {
-      root.classList.remove('theme-dark');
-      if (previousTheme) root.dataset.theme = previousTheme;
-      if (previousColor) meta?.setAttribute('content', previousColor);
-    };
-  }, [practiceTheme]);
+    setPracticeOpen(true);
+    return () => setPracticeOpen(false);
+  }, [setPracticeOpen]);
 
-  const dark = resolved === 'dark';
+  const dark = resolveScreenTheme({ theme, practiceTheme, practiceOpen: true }, systemDark) === 'dark';
   const toggle = () => setPracticeTheme(dark ? PRACTICE_THEMES.LIGHT : PRACTICE_THEMES.DARK);
   return { dark, toggle };
 }

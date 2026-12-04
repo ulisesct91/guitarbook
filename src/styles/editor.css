@@ -42,6 +42,11 @@
   white-space: nowrap;
 }
 
+/* Without a chord, the room reserved after a chord would widen the spaces between words. */
+.chord-seg__chord:empty {
+  padding-right: 0;
+}
+
 .chord-seg__text {
   white-space: pre;
 }

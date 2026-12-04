@@ -1,6 +1,6 @@
 import Icon from '../../../components/ui/Icon.jsx';
 import { SCROLL_SPEED } from '../../practice/utils/practiceSettings.js';
-import { useIdleControls } from '../hooks/useIdleControls.js';
+import { useIdleControls } from '../../../hooks/useIdleControls.js';
 
 /** Floating play / pause for automatic scrolling, with slower and faster. */
 export default function SingScrollBar({ scrolling, onToggle, speed, onChangeSpeed }) {

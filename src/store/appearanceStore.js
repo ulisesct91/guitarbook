@@ -17,6 +17,9 @@ export const useAppearanceStore = create(
       ...DEFAULTS,
       setTheme: (theme) => set({ theme }),
       setPracticeTheme: (practiceTheme) => set({ practiceTheme }),
+      // Whether the practice screen is open (not stored): it may have its own theme.
+      practiceOpen: false,
+      setPracticeOpen: (practiceOpen) => set({ practiceOpen }),
     }),
     {
       name: APPEARANCE_STORAGE_KEY,
@@ -30,4 +33,10 @@ export function resolveTheme(theme, prefersDark) {
   if (theme === THEMES.DARK) return 'dark';
   if (theme === THEMES.LIGHT) return 'light';
   return prefersDark ? 'dark' : 'light';
+}
+
+/** The theme on screen: the practice screen's own one while it is open, otherwise the app's. */
+export function resolveScreenTheme({ theme, practiceTheme, practiceOpen }, prefersDark) {
+  if (practiceOpen && practiceTheme !== PRACTICE_THEMES.APP) return practiceTheme;
+  return resolveTheme(theme, prefersDark);
 }
