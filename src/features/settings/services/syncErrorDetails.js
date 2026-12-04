@@ -1,5 +1,5 @@
 // PostgREST: function not found / PostgreSQL: undefined column, undefined function.
-const MISSING_SCHEMA_CODES = new Set(['PGRST202', 'PGRST204', '42703', '42883']);
+const MISSING_SCHEMA_CODES = new Set(['SCHEMA_OUTDATED', 'PGRST202', 'PGRST204', '42703', '42883']);
 
 const LABELS = {
   song: ['canción', 'canciones'],
@@ -39,7 +39,7 @@ export function describeSyncError(sync) {
     MISSING_SCHEMA_CODES.has(error.code) || /could not find the function|does not exist/i.test(error.message ?? '');
 
   return {
-    summary: summary ? `No se subieron: ${summary}.` : null,
+    summary: summary ? `Con problemas: ${summary}.` : null,
     message,
     hint: missingSchema ? 'Parece que falta aplicar una migración en Supabase (ver docs/supabase.md).' : null,
   };

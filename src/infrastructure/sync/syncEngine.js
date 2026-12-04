@@ -2,12 +2,16 @@ import { SYNC_STATUS } from '../database/db.js';
 import { createPlaylistSync } from './playlistSync.js';
 import { createSongFieldRepair } from './songFieldRepair.js';
 import { createTagSync } from './tagSync.js';
-import { AccountMismatchError, CONFLICT_CHOICES } from './syncTypes.js';
+import { AccountMismatchError, CONFLICT_CHOICES, OutdatedServerSchemaError } from './syncTypes.js';
 
 export { AccountMismatchError, CONFLICT_CHOICES } from './syncTypes.js';
 
 const SONG_CURSOR_KEY = 'songs_cursor';
 const PREFERENCES_CURSOR_KEY = 'preferences_cursor';
+const SONG_RETRY_KEY = 'songs_retry_ids';
+// Version of the cloud schema this app needs (see sync_schema_version() in the
+// migrations). Bump both together when the synced data gains a field.
+const REQUIRED_SCHEMA_VERSION = 5;
 const OWNER_KEY = 'owner';
 const PAGE_SIZE = 100;
 // Server timestamps come from each transaction's start, so a slow transaction
@@ -115,6 +119,20 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
   }
 
   /**
+   * Stores a remote song only if the local copy is still the one that was
+   * inspected. An edit made meanwhile stays pending; its upload is then
+   * refused and handled as a conflict instead of being overwritten here.
+   */
+  function storeRemoteOver(inspected, item) {
+    return db.transaction('rw', db.songs, db.song_sections, db.song_lines, db.chord_events, async () => {
+      const current = await db.songs.get(inspected.id);
+      if (current && (current.version !== inspected.version || current.sync_status !== inspected.sync_status)) return false;
+      await storeRemote(item);
+      return true;
+    });
+  }
+
+  /**
    * Keeps a local song the cloud no longer accepts under its id (purged on
    * another device) as a new song, so local work is never lost.
    */
@@ -146,7 +164,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
     }
     if (remoteSong.version <= (local.synced_version ?? 0)) return;
     if (local.sync_status === SYNC_STATUS.SYNCED) {
-      await storeRemote(item);
+      await storeRemoteOver(local, item);
       return;
     }
     if (local.purged_at) {
@@ -158,7 +176,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
     const localFull = await songStore.getSong(local.id, { includeDeleted: true });
     if (localFull && fingerprint(localFull, localFull.sections) === fingerprint(remoteSong, item.sections)) {
       // Both sides made the same change.
-      await storeRemote(item);
+      await storeRemoteOver(local, item);
       return;
     }
     await recordConflict(local, item);
@@ -246,20 +264,47 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
     await pushPreferences(summary, errors);
   }
 
-  async function pullSongs(summary) {
+  async function applyPulledSong(item, summary) {
+    const before = await db.songs.get(item.song.id);
+    await applyRemoteSong(item);
+    const after = await db.songs.get(item.song.id);
+    if (after?.sync_status === SYNC_STATUS.CONFLICT && before?.sync_status !== SYNC_STATUS.CONFLICT) summary.conflicts += 1;
+    else if (!before || before.synced_version !== after?.synced_version) summary.pulled += 1;
+  }
+
+  /**
+   * A remote song this device cannot store (e.g. written by a newer app
+   * version) must not stop the songs after it: it is reported, remembered
+   * and fetched again on the next rounds.
+   */
+  async function applyPulledSongs(items, summary, errors, failed) {
+    for (const item of items) {
+      try {
+        await applyPulledSong(item, summary);
+        failed.delete(item.song.id);
+      } catch (error) {
+        if (error?.network) throw error;
+        failed.add(item.song.id);
+        errors.push({ songId: item.song.id, error });
+      }
+    }
+  }
+
+  async function pullSongs(summary, errors) {
+    const retryIds = (await getState(SONG_RETRY_KEY)) ?? [];
+    const failed = new Set();
+    if (retryIds.length > 0) await applyPulledSongs(await remote.getSongs(retryIds), summary, errors, failed);
+    await setState(SONG_RETRY_KEY, [...failed]);
+
     const saved = await getState(SONG_CURSOR_KEY);
     let cursor = saved ? { at: shiftTimestamp(saved.at, PULL_OVERLAP_MS), id: null } : { at: null, id: null };
     let newest = saved;
 
     for (;;) {
       const page = await remote.pullSongs(cursor, PAGE_SIZE);
-      for (const item of page) {
-        const before = await db.songs.get(item.song.id);
-        await applyRemoteSong(item);
-        const after = await db.songs.get(item.song.id);
-        if (after?.sync_status === SYNC_STATUS.CONFLICT && before?.sync_status !== SYNC_STATUS.CONFLICT) summary.conflicts += 1;
-        else if (!before || before.synced_version !== after?.synced_version) summary.pulled += 1;
-      }
+      await applyPulledSongs(page, summary, errors, failed);
+      // Failed songs are saved before the cursor moves past them.
+      await setState(SONG_RETRY_KEY, [...failed]);
       if (page.length === 0) break;
       const last = page.at(-1).song;
       cursor = { at: last.server_updated_at, id: last.id };
@@ -300,8 +345,15 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
    * One full round: push, then pull. Network errors reject (the scheduler
    * retries later); per-song problems are reported in `errors`.
    */
+  async function checkServerSchema() {
+    const version = await remote.getSchemaVersion();
+    if (!(version >= REQUIRED_SCHEMA_VERSION)) throw new OutdatedServerSchemaError(version, REQUIRED_SCHEMA_VERSION);
+  }
+
   async function sync(userId) {
     await claimDevice(userId);
+    // A server missing a column would accept songs and drop that field silently.
+    await checkServerSchema();
     const summary = {
       pushed: 0,
       pulled: 0,
@@ -315,7 +367,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
     const errors = [];
     summary.repaired = await songFieldRepair.run();
     await push(summary, errors);
-    await pullSongs(summary);
+    await pullSongs(summary, errors);
     await pullPreferences();
     await playlistSync.push(summary, errors);
     await playlistSync.pull(summary);

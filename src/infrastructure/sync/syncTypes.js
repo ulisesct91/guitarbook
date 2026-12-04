@@ -22,3 +22,12 @@ export class AccountMismatchError extends Error {
     this.name = 'AccountMismatchError';
   }
 }
+
+/** The cloud database misses migrations this app version relies on. */
+export class OutdatedServerSchemaError extends Error {
+  constructor(serverVersion, requiredVersion) {
+    super(`The cloud database is at schema version ${serverVersion}; this app needs ${requiredVersion}`);
+    this.name = 'OutdatedServerSchemaError';
+    this.code = 'SCHEMA_OUTDATED';
+  }
+}

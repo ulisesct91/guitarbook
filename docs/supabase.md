@@ -16,8 +16,9 @@ Opción A, desde el panel (más sencillo):
 1. Abre **SQL Editor → New query**.
 2. Pega el contenido de `supabase/migrations/20261127000000_initial_schema.sql` y pulsa **Run**.
 3. Repite con `supabase/migrations/20261127010000_playlist_sync.sql` y después con
-   `supabase/migrations/20261130000000_song_tags.sql` (etiquetas) y
-   `supabase/migrations/20261203000000_song_hymn_number.sql` (himnario y número).
+   `supabase/migrations/20261130000000_song_tags.sql` (etiquetas),
+   `supabase/migrations/20261203000000_song_hymn_number.sql` (himnario y número) y
+   `supabase/migrations/20261204000000_sync_safeguards.sql` (protecciones de la sincronización).
 4. Todas deben terminar sin errores. Ejecuta siempre los archivos en orden de nombre.
 
 Opción B, con la [CLI de Supabase](https://supabase.com/docs/guides/cli):
@@ -29,16 +30,18 @@ supabase db push
 
 La migración crea las tablas, activa Row Level Security (cada usuario solo ve
 sus propias filas) y define las funciones `push_song`, `pull_songs`,
-`get_songs`, `purge_song`, `push_preferences`, `pull_preferences`, `push_playlist`, `pull_playlists`, `push_tag` y `pull_tags`.
+`get_songs`, `purge_song`, `push_preferences`, `pull_preferences`, `push_playlist`, `pull_playlists`, `push_tag`, `pull_tags` y `sync_schema_version`.
 
 Los cambios futuros del esquema llegarán como nuevos archivos en
 `supabase/migrations/`; nunca se edita una migración ya aplicada.
 
 > **Si ya tenías la app en marcha:** ejecuta en el SQL Editor, en este orden, las
-> migraciones que aún no hayas aplicado — `20261130000000_song_tags.sql` (etiquetas)
-> y `20261203000000_song_hymn_number.sql` (himnario y número) — **antes** de
-> publicar. Sin ellas, todo funciona en cada dispositivo pero la sincronización
-> mostrará un error.
+> migraciones que aún no hayas aplicado — `20261130000000_song_tags.sql` (etiquetas),
+> `20261203000000_song_hymn_number.sql` (himnario y número) y
+> `20261204000000_sync_safeguards.sql` (protecciones) — **antes** de publicar.
+> Sin ellas, todo funciona en cada dispositivo pero la sincronización se detiene
+> y Ajustes indica que falta aplicar una migración (no se pierde nada: los
+> cambios esperan en el dispositivo).
 
 ## 3. Configurar el inicio de sesión por email
 

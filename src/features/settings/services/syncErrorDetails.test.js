@@ -12,7 +12,7 @@ describe('describeSyncError', () => {
       error,
       lastResult: { errors: [{ songId: 'a', error }, { songId: 'b', error }, { tagId: 't', error }] },
     });
-    expect(details.summary).toBe('No se subieron: 2 canciones, 1 etiqueta.');
+    expect(details.summary).toBe('Con problemas: 2 canciones, 1 etiqueta.');
     expect(details.message).toBe('23514 · new row violates check constraint');
     expect(details.hint).toBeNull();
   });

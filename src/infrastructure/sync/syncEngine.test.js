@@ -8,6 +8,7 @@ import { createDatabase, SYNC_STATUS } from '../database/db.js';
 import { createSupabaseTestDatabase } from '../supabase/testing/pgliteSupabase.js';
 import { createRemoteSongApi, SyncNetworkError } from './remoteSongApi.js';
 import { AccountMismatchError, CONFLICT_CHOICES, createSyncEngine } from './syncEngine.js';
+import { OutdatedServerSchemaError } from './syncTypes.js';
 
 // Two devices (separate IndexedDB databases) syncing through the real SQL
 // functions running on PostgreSQL (PGlite).
@@ -575,5 +576,57 @@ describe('repair of fields dropped by an outdated server', () => {
 
     await server.pg.exec("update public.songs set tag_ids = '{}'");
     expect(await phone.sync()).toMatchObject({ repaired: 0, pushed: 0 });
+  });
+});
+
+describe('safeguards', () => {
+  it('an outdated app that does not send tags or hymn numbers does not erase them', async () => {
+    const tag = await phone.tags.createTag('Domingo');
+    const song = await phone.songs.createSong({ title: 'Himno', tag_ids: [tag.id], hymnal: 'Himnario', hymn_number: 7 });
+    await phone.sync();
+
+    // What an app version from before tags and hymn numbers uploads.
+    const [{ song: remote, sections }] = await createRemoteSongApi({ rpc: server.rpcAs(USER) }).getSongs([song.id]);
+    const { tag_ids: _tags, hymnal: _hymnal, hymn_number: _number, ...oldPayload } = remote;
+    const result = await server.rpcAs(USER)('push_song', {
+      p_song: { ...oldPayload, title: 'Himno editado', version: remote.version + 1 },
+      p_sections: sections,
+      p_base_version: remote.version,
+    });
+    expect(result).toMatchObject({ status: 'ok' });
+
+    await laptop.sync();
+    expect(await laptop.songs.getSong(song.id)).toMatchObject({
+      title: 'Himno editado',
+      tag_ids: [tag.id],
+      hymnal: 'Himnario',
+      hymn_number: 7,
+    });
+  });
+
+  it('does not sync with a cloud database that misses migrations', async () => {
+    const api = createRemoteSongApi({ rpc: server.rpcAs(USER) });
+    const device = createDevice({ remote: { ...api, getSchemaVersion: async () => 4 } });
+    const song = await device.songs.createSong({ title: 'Himno' });
+
+    await expect(device.sync()).rejects.toBeInstanceOf(OutdatedServerSchemaError);
+    expect(await device.db.songs.get(song.id)).toMatchObject({ sync_status: SYNC_STATUS.PENDING, synced_version: null });
+  });
+
+  it('a remote song this device cannot store does not block the others and is retried', async () => {
+    const broken = await phone.songs.createSong({ title: 'A' });
+    await phone.songs.createSong({ title: 'B' });
+    await phone.sync();
+    await server.pg.query("update public.songs set original_key = 'not a key' where id = $1", [broken.id]);
+
+    const result = await laptop.sync();
+    expect(result.errors).toEqual([expect.objectContaining({ songId: broken.id })]);
+    expect((await laptop.songs.listSongs()).map((song) => song.title)).toEqual(['B']);
+    expect(await laptop.db.sync_state.get('songs_retry_ids')).toMatchObject({ value: [broken.id] });
+
+    await server.pg.query("update public.songs set original_key = 'G' where id = $1", [broken.id]);
+    expect(await laptop.sync()).toMatchObject({ errors: [] });
+    expect(await laptop.songs.getSong(broken.id)).toMatchObject({ title: 'A', original_key: 'G' });
+    expect(await laptop.db.sync_state.get('songs_retry_ids')).toMatchObject({ value: [] });
   });
 });

@@ -41,7 +41,8 @@ export async function startSync({
     const songs = await db.songs.where('sync_status').equals(SYNC_STATUS.PENDING).count();
     const preferences = await db.song_preferences.where('sync_status').equals(SYNC_STATUS.PENDING).count();
     const playlists = await db.playlists.where('sync_status').equals(SYNC_STATUS.PENDING).count();
-    return songs + preferences + playlists;
+    const tags = await db.tags.where('sync_status').equals(SYNC_STATUS.PENDING).count();
+    return songs + preferences + playlists + tags;
   }).subscribe({
     next: (count) => {
       setStore({ pendingCount: count });

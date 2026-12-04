@@ -23,6 +23,7 @@ export class SyncServerError extends Error {
  */
 export function createRemoteSongApi({ rpc }) {
   return {
+    getSchemaVersion: () => rpc('sync_schema_version', {}),
     pushSong: (song, sections, baseVersion) =>
       rpc('push_song', { p_song: song, p_sections: sections, p_base_version: baseVersion }),
     purgeSong: (id, baseVersion) => rpc('purge_song', { p_id: id, p_base_version: baseVersion }),
