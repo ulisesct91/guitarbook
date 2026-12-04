@@ -1,5 +1,6 @@
 import { SYNC_STATUS } from '../database/db.js';
 import { createPlaylistSync } from './playlistSync.js';
+import { createSongFieldRepair } from './songFieldRepair.js';
 import { createTagSync } from './tagSync.js';
 import { AccountMismatchError, CONFLICT_CHOICES } from './syncTypes.js';
 
@@ -293,6 +294,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
 
   const playlistSync = createPlaylistSync({ db, playlistStore, remote, getState, setState, now });
   const tagSync = createTagSync({ db, tagStore, remote, getState, setState, now });
+  const songFieldRepair = createSongFieldRepair({ db, songStore, remote, getState, setState });
 
   /**
    * One full round: push, then pull. Network errors reject (the scheduler
@@ -311,6 +313,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
       tagsPulled: 0,
     };
     const errors = [];
+    summary.repaired = await songFieldRepair.run();
     await push(summary, errors);
     await pullSongs(summary);
     await pullPreferences();

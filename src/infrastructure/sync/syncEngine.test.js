@@ -527,3 +527,53 @@ describe('tags', () => {
     expect(await laptop.songs.getSong(song.id)).toMatchObject({ title: 'Himno' });
   });
 });
+
+describe('repair of fields dropped by an outdated server', () => {
+  const REPAIR_KEY = 'song_fields_repaired_v1';
+
+  // What the server did before the tags and hymn-number migrations: it kept
+  // the song but not those fields, and the device still marked it as synced.
+  async function syncWithOutdatedServer(device) {
+    await device.sync();
+    await server.pg.exec("update public.songs set tag_ids = '{}', hymnal = null, hymn_number = null");
+    await device.db.sync_state.delete(REPAIR_KEY);
+  }
+
+  it('uploads the tags and hymn numbers again so the other device gets them', async () => {
+    const tag = await phone.tags.createTag('Domingo');
+    const tagged = await phone.songs.createSong({ title: 'Himno', tag_ids: [tag.id], hymnal: 'Himnario', hymn_number: 12 });
+    const plain = await phone.songs.createSong({ title: 'Sin etiquetas' });
+    await syncWithOutdatedServer(phone);
+
+    expect(await phone.sync()).toMatchObject({ repaired: 1, pushed: 1, errors: [] });
+    await laptop.sync();
+    expect(await laptop.songs.getSong(tagged.id)).toMatchObject({ tag_ids: [tag.id], hymnal: 'Himnario', hymn_number: 12 });
+    expect(await laptop.songs.getSong(plain.id)).toMatchObject({ tag_ids: [] });
+    expect(await phone.db.songs.get(tagged.id)).toMatchObject({ sync_status: SYNC_STATUS.SYNCED });
+  });
+
+  it('keeps newer changes made on another device and adds the missing fields', async () => {
+    const tag = await phone.tags.createTag('Domingo');
+    const song = await phone.songs.createSong({ title: 'Himno', tag_ids: [tag.id] });
+    await syncWithOutdatedServer(phone);
+    await laptop.sync();
+    await laptop.songs.updateSongMetadata(song.id, { title: 'Himno nuevo' });
+    await laptop.sync();
+
+    expect(await phone.sync()).toMatchObject({ repaired: 1, conflicts: 0, errors: [] });
+    await laptop.sync();
+    for (const device of [phone, laptop]) {
+      expect(await device.songs.getSong(song.id)).toMatchObject({ title: 'Himno nuevo', tag_ids: [tag.id] });
+    }
+  });
+
+  it('runs only once per device', async () => {
+    const tag = await phone.tags.createTag('Domingo');
+    await phone.songs.createSong({ title: 'Himno', tag_ids: [tag.id] });
+    await syncWithOutdatedServer(phone);
+    await phone.sync();
+
+    await server.pg.exec("update public.songs set tag_ids = '{}'");
+    expect(await phone.sync()).toMatchObject({ repaired: 0, pushed: 0 });
+  });
+});
