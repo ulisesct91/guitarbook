@@ -4,6 +4,7 @@ import { useAsyncAction } from '../../../hooks/useAsyncAction.js';
 import { downloadTextFile } from '../../../utils/downloadFile.js';
 import { getBackupService } from '../services/backupService.js';
 import { describeRestoreSummary, formatBackupFilename, formatDateTime, getBackupErrorMessage } from './backupMessages.js';
+import HymnNumberImport from './HymnNumberImport.jsx';
 import RestoreBackupDialog from './RestoreBackupDialog.jsx';
 
 const LAST_BACKUP_KEY = 'guitarbook:last-backup-at';
@@ -102,6 +103,8 @@ export default function BackupSection() {
           }}
         />
       )}
+
+      <HymnNumberImport />
     </section>
   );
 }

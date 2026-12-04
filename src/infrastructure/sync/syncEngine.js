@@ -19,6 +19,8 @@ const SONG_FIELDS = [
   'artist',
   'original_key',
   'category',
+  'hymnal',
+  'hymn_number',
   'is_favorite',
   'tag_ids',
   'version',
@@ -57,7 +59,7 @@ function plainSections(sections) {
 /** What the user sees of a song; used to avoid conflicts for identical edits. */
 function fingerprint(song, sections) {
   return JSON.stringify({
-    ...pick(song, ['title', 'artist', 'original_key', 'category', 'is_favorite']),
+    ...pick(song, ['title', 'artist', 'original_key', 'category', 'hymnal', 'hymn_number', 'is_favorite']),
     tag_ids: [...(song.tag_ids ?? [])].sort(),
     deleted: Boolean(song.deleted_at),
     sections: plainSections(sections),

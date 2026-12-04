@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { getLocalStorage } from '../utils/browserStorage.js';
 
 export const THEMES = Object.freeze({ SYSTEM: 'system', LIGHT: 'light', DARK: 'dark' });
-export const PRACTICE_THEMES = Object.freeze({ DARK: 'dark', APP: 'app' });
+export const PRACTICE_THEMES = Object.freeze({ DARK: 'dark', LIGHT: 'light', APP: 'app' });
 
 // Read by the inline script in index.html before the app loads; keep in sync.
 export const APPEARANCE_STORAGE_KEY = 'guitarbook:appearance';

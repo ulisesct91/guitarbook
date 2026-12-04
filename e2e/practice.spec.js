@@ -89,7 +89,17 @@ test('scrolls automatically and stops on demand', async ({ page }) => {
   await expect(autoScroll).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeGreaterThan(30);
 
+  // While scrolling, the speed changes right from the toolbar.
+  const speed = page.getByRole('group', { name: 'Velocidad de desplazamiento' });
+  await expect(speed.getByRole('button', { name: 'Más rápido' })).toBeDisabled();
+  await speed.getByRole('button', { name: 'Más lento' }).click();
+  await speed.getByRole('button', { name: 'Más lento' }).click();
+  await expect(speed.getByLabel('Velocidad 8')).toBeVisible();
+  await speed.getByRole('button', { name: 'Más rápido' }).click();
+  await expect(speed.getByLabel('Velocidad 9')).toBeVisible();
+
   await autoScroll.click();
+  await expect(speed).toHaveCount(0);
   await expect(autoScroll).toHaveAttribute('aria-pressed', 'false');
   const stoppedAt = await page.evaluate(() => window.scrollY);
   await page.waitForTimeout(500);
@@ -114,4 +124,22 @@ test('transposes by semitones when the song has no key', async ({ page }) => {
   await page.getByRole('button', { name: 'Bajar un semitono' }).click();
   await expect(chordLabels(page)).toHaveText(['F#', 'C#7', 'F#/A#']);
   await expect(page.getByTestId('practice-key')).toHaveText('−1 semitonos');
+});
+
+test('switches practice between dark and light, remembering the choice', async ({ page }) => {
+  await createSongWithChords(page, SIMPLE);
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+
+  await page.getByRole('button', { name: 'Cambiar a modo claro' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeVisible();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+
+  await page.getByRole('button', { name: 'Cambiar a modo oscuro' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('link', { name: 'Salir de la práctica' }).click();
+  // The rest of the app keeps its own (light) theme.
+  await expect(html).toHaveAttribute('data-theme', 'light');
 });

@@ -289,3 +289,13 @@
 .sign-in-method {
   margin-bottom: var(--space-4);
 }
+
+.settings-subsection {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-subsection .settings-section__subtitle {
+  margin-top: 0;
+}

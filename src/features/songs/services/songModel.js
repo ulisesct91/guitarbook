@@ -11,7 +11,19 @@ export const SECTION_TYPES = Object.freeze({
   CUSTOM: 'custom',
 });
 
-export const EDITABLE_SONG_FIELDS = Object.freeze(['title', 'artist', 'original_key', 'category', 'is_favorite', 'tag_ids']);
+export const EDITABLE_SONG_FIELDS = Object.freeze([
+  'title',
+  'artist',
+  'original_key',
+  'category',
+  'hymnal',
+  'hymn_number',
+  'is_favorite',
+  'tag_ids',
+]);
+
+export const HYMNAL_MAX_LENGTH = 60;
+export const HYMN_NUMBER_MAX = 99999;
 
 export class SongValidationError extends Error {
   constructor(issues) {
@@ -52,6 +64,23 @@ export function normalizeSongMetadata(input, { partial = false } = {}) {
   }
   if (has('artist')) result.artist = optionalText(input.artist);
   if (has('category')) result.category = optionalText(input.category);
+
+  if (has('hymnal')) {
+    result.hymnal = optionalText(input.hymnal);
+    if (result.hymnal && result.hymnal.length > HYMNAL_MAX_LENGTH) {
+      issues.push({ path: 'hymnal', message: `must be at most ${HYMNAL_MAX_LENGTH} characters` });
+    }
+  }
+
+  if (has('hymn_number')) {
+    // Forms send text; "" means no number.
+    const raw = typeof input.hymn_number === 'string' ? input.hymn_number.trim() : input.hymn_number;
+    const number = raw === undefined || raw === null || raw === '' ? null : /^\d+$/.test(String(raw)) ? Number(raw) : NaN;
+    if (number !== null && !(Number.isInteger(number) && number >= 1 && number <= HYMN_NUMBER_MAX)) {
+      issues.push({ path: 'hymn_number', message: `must be a whole number from 1 to ${HYMN_NUMBER_MAX}` });
+    }
+    result.hymn_number = number;
+  }
 
   if (has('original_key')) {
     const key = optionalText(input.original_key);

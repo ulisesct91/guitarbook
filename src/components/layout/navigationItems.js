@@ -16,3 +16,6 @@ export const SETTINGS_ITEM = { to: '/settings', label: 'Ajustes', shortLabel: 'A
 export const MOBILE_ITEMS = ['/', '/songs', '/songs/new', '/playlists', '/settings'].map((to) =>
   [...NAVIGATION_ITEMS, SETTINGS_ITEM].find((item) => item.to === to),
 );
+
+/** Switch to sing mode (lyrics only), outside the guitar navigation. */
+export const SING_MODE_ITEM = Object.freeze({ to: '/cantar', label: 'Modo cantar', icon: 'sing' });

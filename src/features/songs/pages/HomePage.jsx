@@ -34,6 +34,13 @@ export default function HomePage() {
       <PageHeader
         title="Tu espacio musical"
         description="Continúa practicando donde te quedaste."
+        actions={
+          // On computers the sidebar has the same switch.
+          <Link to="/cantar" className="button home-sing-switch">
+            <Icon name="sing" size={18} />
+            <span>Modo cantar</span>
+          </Link>
+        }
       />
       {status === LOAD_STATUS.LOADING && <Skeleton label="Cargando canciones…" />}
       {status === LOAD_STATUS.ERROR && (

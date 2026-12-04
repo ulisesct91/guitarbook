@@ -456,6 +456,20 @@ describe('failures', () => {
   });
 });
 
+describe('hymn numbers', () => {
+  it('brings the hymnal and hymn number to the other device', async () => {
+    const song = await phone.songs.createSong({ title: 'Cuán grande es Él', hymnal: 'Himnos congregacionales', hymn_number: 145 });
+    await phone.sync();
+    await laptop.sync();
+    expect(await laptop.songs.getSong(song.id)).toMatchObject({ hymnal: 'Himnos congregacionales', hymn_number: 145 });
+
+    await laptop.songs.updateSongMetadata(song.id, { hymn_number: 146 });
+    await laptop.sync();
+    await phone.sync();
+    expect(await phone.songs.getSong(song.id)).toMatchObject({ hymn_number: 146, sync_status: SYNC_STATUS.SYNCED });
+  });
+});
+
 describe('tags', () => {
   it('brings tags and the songs that carry them to the other device', async () => {
     const sunday = await phone.tags.createTag('Domingo');

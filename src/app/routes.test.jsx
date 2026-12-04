@@ -49,6 +49,17 @@ describe('routes', () => {
     expect(html).not.toContain('class="bottom-nav"');
   });
 
+  it.each([
+    ['/modo', '¿Qué quieres hacer?'],
+    ['/cantar', 'Cargando himnos…'],
+    ['/cantar/abc', 'Cargando canción…'],
+  ])('renders %s on its own, without the guitar navigation', async (path, expected) => {
+    const html = await renderPath(path);
+    expect(html).toContain(expected);
+    expect(html).not.toContain('class="side-nav"');
+    expect(html).not.toContain('class="bottom-nav"');
+  });
+
   it('shows five items in the mobile navigation', async () => {
     const bottomNav = (await renderPath('/')).split('class="bottom-nav"')[1];
     expect(bottomNav.match(/<li>/g)).toHaveLength(5);

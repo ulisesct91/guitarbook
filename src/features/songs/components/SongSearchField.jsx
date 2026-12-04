@@ -10,7 +10,7 @@ const LABEL = 'Buscar por título, artista o letra';
  * typing (at once when cleared); outside changes to `value`, such as
  * "Limpiar filtros" or going back, replace the text.
  */
-export default function SongSearchField({ value, onSearch }) {
+export default function SongSearchField({ value, onSearch, label = LABEL }) {
   const [text, setText] = useState(value);
   const [sent, setSent] = useState(value);
   const [previousValue, setPreviousValue] = useState(value);
@@ -38,9 +38,9 @@ export default function SongSearchField({ value, onSearch }) {
 
   return (
     <label className="search-field">
-      <span className="visually-hidden">{LABEL}</span>
+      <span className="visually-hidden">{label}</span>
       <Icon name="search" size={18} />
-      <input type="search" placeholder={LABEL} value={text} onChange={(event) => setText(event.target.value)} />
+      <input type="search" placeholder={label} value={text} onChange={(event) => setText(event.target.value)} />
     </label>
   );
 }

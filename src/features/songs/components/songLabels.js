@@ -19,6 +19,8 @@ export function getSectionLabel(section) {
 const FIELD_MESSAGES = {
   title: 'El título es obligatorio.',
   original_key: 'La tonalidad no es válida.',
+  hymnal: 'El nombre del himnario es demasiado largo.',
+  hymn_number: 'Escribe un número entero, por ejemplo 145.',
 };
 
 export function getFieldErrors(error) {

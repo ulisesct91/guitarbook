@@ -27,6 +27,7 @@ import SongLoadState from '../components/SongLoadState.jsx';
 import { getSongErrorMessage } from '../components/songLabels.js';
 import { useSong } from '../hooks/useSongs.js';
 import { getSongService } from '../services/songService.js';
+import { formatHymnReference } from '../utils/formatHymnReference.js';
 import { formatSongTitle } from '../utils/formatSongTitle.js';
 
 export default function SongPage() {
@@ -91,8 +92,9 @@ function SongDetail({ song }) {
       </nav>
 
       <header className="song-hero">
-        {(song.category || song.artist) && (
+        {(song.category || song.artist || formatHymnReference(song)) && (
           <p className="song-hero__eyebrow">
+            {formatHymnReference(song) && <span className="song-hero__hymn">{formatHymnReference(song)}</span>}
             {song.category && <span className="song-hero__category">{song.category}</span>}
             {song.artist && <span className="song-hero__artist">{song.artist}</span>}
           </p>

@@ -12,6 +12,7 @@ import './styles/settings.css';
 import './styles/playlists.css';
 import './styles/home.css';
 import './styles/tags.css';
+import './styles/sing.css';
 
 requestPersistentStorage();
 

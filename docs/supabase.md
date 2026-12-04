@@ -16,7 +16,8 @@ Opción A, desde el panel (más sencillo):
 1. Abre **SQL Editor → New query**.
 2. Pega el contenido de `supabase/migrations/20261127000000_initial_schema.sql` y pulsa **Run**.
 3. Repite con `supabase/migrations/20261127010000_playlist_sync.sql` y después con
-   `supabase/migrations/20261130000000_song_tags.sql` (etiquetas).
+   `supabase/migrations/20261130000000_song_tags.sql` (etiquetas) y
+   `supabase/migrations/20261203000000_song_hymn_number.sql` (himnario y número).
 4. Todas deben terminar sin errores. Ejecuta siempre los archivos en orden de nombre.
 
 Opción B, con la [CLI de Supabase](https://supabase.com/docs/guides/cli):
@@ -33,9 +34,11 @@ sus propias filas) y define las funciones `push_song`, `pull_songs`,
 Los cambios futuros del esquema llegarán como nuevos archivos en
 `supabase/migrations/`; nunca se edita una migración ya aplicada.
 
-> **Si ya tenías la app en marcha:** ejecuta solo `20261130000000_song_tags.sql`
-> en el SQL Editor **antes** de publicar la versión con etiquetas. Sin ella, las
-> etiquetas funcionan en cada dispositivo pero la sincronización mostrará un error.
+> **Si ya tenías la app en marcha:** ejecuta en el SQL Editor, en este orden, las
+> migraciones que aún no hayas aplicado — `20261130000000_song_tags.sql` (etiquetas)
+> y `20261203000000_song_hymn_number.sql` (himnario y número) — **antes** de
+> publicar. Sin ellas, todo funciona en cada dispositivo pero la sincronización
+> mostrará un error.
 
 ## 3. Configurar el inicio de sesión por email
 

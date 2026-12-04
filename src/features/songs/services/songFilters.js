@@ -66,7 +66,13 @@ export function buildLyricsIndex(lyricsBySong) {
 }
 
 function matchesMetadata(song, query) {
-  return normalizeSearchText(song.title).includes(query) || normalizeSearchText(song.artist).includes(query);
+  return (
+    normalizeSearchText(song.title).includes(query) ||
+    normalizeSearchText(song.artist).includes(query) ||
+    normalizeSearchText(song.hymnal).includes(query) ||
+    // A number finds that hymn number exactly (145 is not 1450).
+    (song.hymn_number != null && String(song.hymn_number) === query)
+  );
 }
 
 function matchesTag(song, tag, activeTagIds) {
@@ -117,6 +123,10 @@ function uniqueSorted(values) {
 
 export function getCategoryOptions(songs) {
   return uniqueSorted(songs.map((song) => song.category));
+}
+
+export function getHymnalOptions(songs) {
+  return uniqueSorted(songs.map((song) => song.hymnal));
 }
 
 export function getKeyOptions(songs) {

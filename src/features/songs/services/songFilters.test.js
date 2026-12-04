@@ -4,6 +4,7 @@ import {
   filterSongs,
   TAG_FILTERS,
   getCategoryOptions,
+  getHymnalOptions,
   getKeyOptions,
   getLibraryNeighbors,
   getRecentSongs,
@@ -168,6 +169,28 @@ describe('getLibraryNeighbors', () => {
     expect(getLibraryNeighbors(library, 'a')).toEqual({ previous: null, next: library[2] });
     expect(getLibraryNeighbors(library, 'c')).toEqual({ previous: library[2], next: null });
     expect(getLibraryNeighbors(library, 'z')).toEqual({ previous: null, next: null });
+  });
+});
+
+describe('searching hymns', () => {
+  const songs = [
+    { id: 'a', title: 'Cuán grande es Él', hymnal: 'Himnos congregacionales', hymn_number: 145 },
+    { id: 'b', title: 'Sublime gracia', hymnal: 'Himnos juveniles', hymn_number: 1450 },
+    { id: 'c', title: 'Amigo soy de Dios', hymnal: 'Himnos infantiles', hymn_number: 145 },
+    { id: 'd', title: 'Blackbird' },
+  ];
+  const ids = (list) => list.map((song) => song.id);
+
+  it('finds a hymn number exactly, in every hymnal', () => {
+    expect(ids(filterSongs(songs, withFilters({ query: '145' })))).toEqual(['a', 'c']);
+  });
+
+  it('finds hymns by hymnal name', () => {
+    expect(ids(filterSongs(songs, withFilters({ query: 'juveniles' })))).toEqual(['b']);
+  });
+
+  it('lists the hymnals in use', () => {
+    expect(getHymnalOptions(songs)).toEqual(['Himnos congregacionales', 'Himnos infantiles', 'Himnos juveniles']);
   });
 });
 

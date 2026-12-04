@@ -2,7 +2,7 @@ import { Link, NavLink } from 'react-router';
 import { AUTH_STATUS, useSyncStore } from '../../store/syncStore.js';
 import Icon from '../ui/Icon.jsx';
 import BrandMark from './BrandMark.jsx';
-import { ADD_SONG_ITEM, NAVIGATION_ITEMS, SETTINGS_ITEM } from './navigationItems.js';
+import { ADD_SONG_ITEM, NAVIGATION_ITEMS, SETTINGS_ITEM, SING_MODE_ITEM } from './navigationItems.js';
 
 function NavItem({ item }) {
   return (
@@ -58,6 +58,9 @@ export default function SideNavigation() {
       <div className="side-nav__footer">
         <AccountSummary />
         <ul className="side-nav__list">
+          <li>
+            <NavItem item={SING_MODE_ITEM} />
+          </li>
           <li>
             <NavItem item={SETTINGS_ITEM} />
           </li>

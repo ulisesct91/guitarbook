@@ -395,6 +395,17 @@ describe('persistence', () => {
     await reopened.delete();
   });
 
+  it('stores the hymnal and hymn number, accepting the number as form text', async () => {
+    const song = await service.createSong({ title: 'Himno', hymnal: '  Himnos juveniles ', hymn_number: '45' });
+    expect(song).toMatchObject({ hymnal: 'Himnos juveniles', hymn_number: 45 });
+    const cleared = await service.updateSongMetadata(song.id, { hymnal: '', hymn_number: '' });
+    expect(cleared).toMatchObject({ hymnal: null, hymn_number: null });
+    for (const bad of ['4.5', 'abc', '0', 123456, -3]) {
+      await expect(service.updateSongMetadata(song.id, { hymn_number: bad })).rejects.toThrow(/hymn_number/);
+    }
+    await expect(service.updateSongMetadata(song.id, { hymnal: 'x'.repeat(61) })).rejects.toThrow(/hymnal/);
+  });
+
   it('puts tags on a song and takes them off, as a sorted set', async () => {
     const song = await service.createSong({ title: 'Himno' });
     expect(song.tag_ids).toEqual([]);

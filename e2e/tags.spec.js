@@ -58,6 +58,8 @@ test('creates tags from a song, filters by them and manages them in settings', a
   await page.getByRole('combobox', { name: 'Etiqueta', exact: true }).selectOption({ label: 'Sin etiquetas' });
   await expect(songList(page).getByRole('listitem')).toHaveCount(1);
   await expect(songList(page)).toContainText('Wonderwall');
+  // Filters are kept between visits; clear them for the steps below.
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
 
   // Taking a tag off a song.
   await openSong(page, 'Cuán grande es Él');

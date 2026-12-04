@@ -22,11 +22,42 @@ export default function PracticeToolbar({
 }) {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const panelId = useId();
+  const changeSpeedBy = (step) =>
+    onChange((current) => ({
+      scroll_speed: Math.min(SCROLL_SPEED.MAX, Math.max(SCROLL_SPEED.MIN, current.scroll_speed + step)),
+    }));
   const resizeBy = (direction) => onChange((current) => ({ font_size: stepFontSize(current.font_size, direction) }));
 
   return (
     <div className="practice-toolbar">
       {optionsOpen && <PracticeOptions id={panelId} preferences={preferences} originalKey={originalKey} onChange={onChange} />}
+      {/* While scrolling, the speed is one tap away instead of inside the options. */}
+      {scrolling && (
+        <div className="practice-toolbar__speed" role="group" aria-label="Velocidad de desplazamiento">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Más lento"
+            disabled={preferences.scroll_speed <= SCROLL_SPEED.MIN}
+            onClick={() => changeSpeedBy(-1)}
+          >
+            <Icon name="minus" />
+          </button>
+          <span className="practice-toolbar__speed-label">Velocidad</span>
+          <span className="practice-toolbar__speed-value" aria-live="polite" aria-label={`Velocidad ${preferences.scroll_speed}`}>
+            {preferences.scroll_speed}
+          </span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Más rápido"
+            disabled={preferences.scroll_speed >= SCROLL_SPEED.MAX}
+            onClick={() => changeSpeedBy(1)}
+          >
+            <Icon name="add" />
+          </button>
+        </div>
+      )}
       <div className="practice-toolbar__bar" role="toolbar" aria-label="Controles de práctica">
         <TransposeControl
           className="practice-toolbar__transpose"

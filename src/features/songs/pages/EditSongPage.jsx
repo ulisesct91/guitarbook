@@ -8,7 +8,7 @@ import { SAVE_STATUS, useSongSaver } from '../../song-editor/hooks/useSongSaver.
 import SongLoadState from '../components/SongLoadState.jsx';
 import SongMetadataForm from '../components/SongMetadataForm.jsx';
 import { useSong, useSongList } from '../hooks/useSongs.js';
-import { getCategoryOptions } from '../services/songFilters.js';
+import { getCategoryOptions, getHymnalOptions } from '../services/songFilters.js';
 import { VersionConflictError } from '../services/songService.js';
 
 // Lyrics typed but not applied yet: waiting for a pause in typing or for chord decisions.
@@ -75,6 +75,7 @@ function SongWorkspace({ song }) {
           submitLabel="Guardar datos"
           onSubmit={saver.saveMetadata}
           categoryOptions={getCategoryOptions(songs)}
+          hymnalOptions={getHymnalOptions(songs)}
         />
       </details>
 

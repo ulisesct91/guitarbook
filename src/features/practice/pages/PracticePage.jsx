@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, ScrollRestoration, useParams, useSearchParams } from 'react-router';
 import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
-import { PRACTICE_THEMES, useAppearanceStore } from '../../../store/appearanceStore.js';
 import PlaylistNavigation from '../../playlists/components/PlaylistNavigation.jsx';
 import { usePlaylist } from '../../playlists/hooks/usePlaylists.js';
 import { PLAYLIST_PARAM, practiceInPlaylistPath, songInPlaylistPath } from '../../playlists/utils/playlistNavigation.js';
@@ -12,44 +11,28 @@ import PracticeToolbar from '../components/PracticeToolbar.jsx';
 import SongLyricsView from '../components/SongLyricsView.jsx';
 import { useAutoScroll } from '../hooks/useAutoScroll.js';
 import { useFullscreen } from '../hooks/useFullscreen.js';
+import { usePracticeTheme } from '../hooks/usePracticeTheme.js';
 import { useSongDisplay } from '../hooks/useSongDisplay.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { recordSongOpened } from '../services/recentSongsStore.js';
 import { formatSemitones, scrollPixelsPerSecond } from '../utils/practiceSettings.js';
 import { formatSongTitle } from '../../songs/utils/formatSongTitle.js';
 
-/** Dedicated practice screen: no app navigation, lyrics first, dark by default. */
+/** Dedicated practice screen: no app navigation, lyrics first, dark by default (light on demand). */
 export default function PracticePage() {
   const { id } = useParams();
   const songResult = useSong(id);
-  usePracticeTheme();
+  const practiceTheme = usePracticeTheme();
 
   return (
     <div className="practice-page">
       <ScrollRestoration />
-      <SongLoadState result={songResult}>{(song) => <Practice key={song.id} song={song} />}</SongLoadState>
+      <SongLoadState result={songResult}>{(song) => <Practice key={song.id} song={song} theme={practiceTheme} />}</SongLoadState>
     </div>
   );
 }
 
-/** The practice screen can use its own (dark) theme regardless of the app theme. */
-function usePracticeTheme() {
-  const practiceTheme = useAppearanceStore((state) => state.practiceTheme);
-  useEffect(() => {
-    if (practiceTheme !== PRACTICE_THEMES.DARK) return undefined;
-    const root = document.documentElement;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const previousColor = meta?.getAttribute('content');
-    root.classList.add('theme-dark');
-    meta?.setAttribute('content', '#121814');
-    return () => {
-      root.classList.remove('theme-dark');
-      if (previousColor) meta?.setAttribute('content', previousColor);
-    };
-  }, [practiceTheme]);
-}
-
-function Practice({ song }) {
+function Practice({ song, theme }) {
   const [searchParams] = useSearchParams();
   const playlistId = searchParams.get(PLAYLIST_PARAM);
   const playlist = usePlaylist(playlistId).data ?? null;
@@ -93,6 +76,14 @@ function Practice({ song }) {
             </strong>
           </span>
         </p>
+        <button
+          type="button"
+          className="icon-button practice-header__theme"
+          aria-label={theme.dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          onClick={theme.toggle}
+        >
+          <Icon name={theme.dark ? 'sun' : 'moon'} />
+        </button>
       </header>
 
       {display.preferencesError && (

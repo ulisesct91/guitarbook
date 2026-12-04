@@ -1,0 +1,458 @@
+/* Mode chooser: the first screen when the app opens */
+
+.mode-chooser {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+  background: var(--color-background);
+}
+
+.mode-chooser__inner {
+  width: 100%;
+  max-width: 30rem;
+}
+
+.mode-chooser__brand,
+.sing-mode-bar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.mode-chooser__brand em,
+.sing-mode-bar__brand em {
+  color: var(--color-accent-text);
+}
+
+.mode-chooser__title {
+  margin: var(--space-8) 0 var(--space-6);
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.mode-chooser__options {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mode-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.mode-option:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-hover);
+}
+
+.mode-option:active {
+  transform: scale(0.99);
+}
+
+.mode-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.mode-option__icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.mode-option__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mode-option__title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.mode-option__description {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* Guitar mode: the sing switch in the home header is for phones; computers
+   have it in the sidebar. */
+@media (min-width: 768px) {
+  .home-sing-switch {
+    display: none;
+  }
+}
+
+/* Sing mode */
+
+.sing-page {
+  min-height: 100dvh;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.sing-mode-bar,
+.sing-song-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
+}
+
+.sing-mode-bar {
+  justify-content: space-between;
+}
+
+.sing-search {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4) calc(var(--space-12) + env(safe-area-inset-bottom));
+}
+
+.sing-search__title {
+  margin: var(--space-4) 0 var(--space-5);
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.sing-search__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* Hymn cards: number first (how hymns are announced), then title, the first
+   lines to recognise it, and the hymnal. */
+.hymn-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Grid items would otherwise grow to fit the longest preview line. */
+.hymn-list > li {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .hymn-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hymn-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.hymn-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-hover);
+}
+
+.hymn-card:active {
+  transform: scale(0.99);
+}
+
+.hymn-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.hymn-card > svg {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--color-muted-mark);
+}
+
+.hymn-card__number {
+  display: grid;
+  flex-shrink: 0;
+  min-width: 3.25rem;
+  height: 3.25rem;
+  padding: 0 var(--space-2);
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.hymn-card__number--empty {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.hymn-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.hymn-card__title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.hymn-card__preview {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.hymn-card__line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hymn-card__hymnal {
+  margin-top: var(--space-1);
+  color: var(--color-accent-text);
+  font-size: var(--text-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sing-song-bar__spacer {
+  flex: 1;
+}
+
+/* The lyrics: large, centred, comfortable to read from afar. Sized by the
+   A− / A+ control (--sing-scale) and by the screen width. */
+.sing-song {
+  --sing-size: calc(clamp(1.5rem, 1.1rem + 1.6vw, 2.6rem) * var(--sing-scale, 1));
+
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5) calc(var(--space-16) + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.sing-song__header {
+  margin-bottom: calc(var(--sing-size) * 1.2);
+}
+
+.sing-song__reference {
+  margin: 0 0 var(--space-2);
+  color: var(--color-accent-text);
+  font-size: calc(var(--sing-size) * 0.45);
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Sans-serif throughout: serifs lose definition on a projector. */
+.sing-song__title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: calc(var(--sing-size) * 1.35);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.sing-lyrics__section {
+  margin-bottom: max(3rem, calc(var(--sing-size) * 1.4));
+}
+
+.sing-lyrics__label {
+  margin: 0 0 calc(var(--sing-size) * 0.3);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: calc(var(--sing-size) * 0.45);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sing-lyrics__line {
+  margin: 0;
+  color: var(--color-lyrics);
+  font-size: var(--sing-size);
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Automatic scrolling: a floating capsule at the bottom, out of the way of the words.
+   The bottom padding lets the last lines scroll above it. */
+.sing-page--song .sing-song {
+  padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+}
+
+/* Dark lyrics for dim rooms: true black and pure white for the most contrast
+   on a projector, section names in a quiet grey. */
+.sing-page--song.theme-dark {
+  --color-background: #0a0a0a;
+  --color-lyrics: #ffffff;
+  --color-text: #ffffff;
+  --color-text-muted: #888888;
+}
+
+.sing-page--song.theme-dark .sing-scroll-bar {
+  border-color: rgb(255 255 255 / 0.12);
+  background: rgb(24 24 24 / 0.82);
+  box-shadow: none;
+}
+
+.sing-page--song.theme-dark .sing-scroll-bar__step {
+  color: #f2f2f2;
+}
+
+.sing-page--song.theme-dark .sing-scroll-bar__step:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.sing-page--song.theme-dark .sing-scroll-bar__speed {
+  color: #bdbdbd;
+}
+
+.sing-scroll-bar {
+  position: fixed;
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  box-shadow: var(--shadow-floating);
+  transform: translateX(-50%);
+  backdrop-filter: blur(10px);
+  transition: opacity 400ms ease-out;
+}
+
+/* Fades to 20% after a few seconds without the mouse or a touch. */
+.sing-scroll-bar--idle:not(:hover, :focus-within) {
+  opacity: 0.2;
+}
+
+.sing-scroll-bar__step,
+.sing-scroll-bar__play {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.sing-scroll-bar__step {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.sing-scroll-bar__step:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.sing-scroll-bar__step:disabled {
+  color: var(--color-muted-mark);
+  cursor: default;
+  opacity: 0.5;
+}
+
+.sing-scroll-bar__play {
+  width: 3.5rem;
+  height: 3.5rem;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.sing-scroll-bar__play:active {
+  transform: scale(0.95);
+}
+
+.sing-scroll-bar__play--active {
+  background: var(--color-accent);
+  color: #1c1917;
+}
+
+.sing-scroll-bar__step:focus-visible,
+.sing-scroll-bar__play:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sing-scroll-bar__speed {
+  min-width: 1.5rem;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+}

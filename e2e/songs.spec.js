@@ -16,6 +16,7 @@ function songList(page) {
 
 test('creates the first song from the empty home page', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: /Guitarra/ }).click();
   await expect(page.getByText('Tu cancionero está vacío')).toBeVisible();
   await page.locator('.empty-state').getByRole('link', { name: 'Añadir canción' }).click();
 
@@ -130,6 +131,7 @@ test('marks favorites from the list and shows them on the home page', async ({ p
   await expect(songList(page).getByRole('listitem')).toHaveCount(1);
 
   await page.goto('/');
+  await page.getByRole('button', { name: /Guitarra/ }).click();
   await expect(page.getByRole('list', { name: 'Canciones favoritas' })).toContainText('Hurt');
   await expect(page.getByRole('list', { name: 'Canciones favoritas' })).not.toContainText('Blackbird');
 });

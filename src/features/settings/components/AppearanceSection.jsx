@@ -8,6 +8,7 @@ const THEME_OPTIONS = [
 
 const PRACTICE_OPTIONS = [
   { value: PRACTICE_THEMES.DARK, label: 'Oscuro', hint: 'Cansa menos la vista en escenarios y salas con poca luz.' },
+  { value: PRACTICE_THEMES.LIGHT, label: 'Claro', hint: 'Mejor con mucha luz o al aire libre.' },
   { value: PRACTICE_THEMES.APP, label: 'Igual que la app', hint: null },
 ];
 

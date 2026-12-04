@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import PageHeader from '../../../components/layout/PageHeader.jsx';
 import SongMetadataForm from '../components/SongMetadataForm.jsx';
 import { useSongList } from '../hooks/useSongs.js';
-import { getCategoryOptions } from '../services/songFilters.js';
+import { getCategoryOptions, getHymnalOptions } from '../services/songFilters.js';
 import { getSongService } from '../services/songService.js';
 
 export default function NewSongPage() {
@@ -22,6 +22,7 @@ export default function NewSongPage() {
         onSubmit={createSong}
         onCancel={() => navigate(-1)}
         categoryOptions={getCategoryOptions(songs)}
+        hymnalOptions={getHymnalOptions(songs)}
       />
     </>
   );

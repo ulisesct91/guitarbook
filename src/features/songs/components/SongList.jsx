@@ -4,6 +4,7 @@ import { describeSongKeys } from '../../practice/utils/practiceSettings.js';
 import { getTitleInitial } from '../services/songFilters.js';
 import FavoriteButton from './FavoriteButton.jsx';
 import SongKeyBadge from './SongKeyBadge.jsx';
+import { formatHymnReference } from '../utils/formatHymnReference.js';
 import { formatSongTitle } from '../utils/formatSongTitle.js';
 import SongTags from '../../tags/components/SongTags.jsx';
 
@@ -47,8 +48,10 @@ function SongListEntry({ letter, song, preferences, lyricsMatch }) {
       <li className="song-list__item">
         <Link to={`/songs/${song.id}`} className="song-list__link">
           <span className="song-list__title">{formatSongTitle(song.title)}</span>
-          {(song.artist || song.category) && (
-            <span className="song-list__artist">{[song.artist, song.category].filter(Boolean).join(' · ')}</span>
+          {(song.artist || song.category || formatHymnReference(song)) && (
+            <span className="song-list__artist">
+              {[formatHymnReference(song), song.artist, song.category].filter(Boolean).join(' · ')}
+            </span>
           )}
           <SongTags tagIds={song.tag_ids} className="song-list__tags" />
           <LyricsMatch line={lyricsMatch?.(song)} />
