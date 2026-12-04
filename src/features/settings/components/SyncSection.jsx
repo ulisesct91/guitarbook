@@ -4,6 +4,7 @@ import { SYNC_STATE } from '../../../infrastructure/sync/syncTypes.js';
 import { AUTH_STATUS, useSyncStore } from '../../../store/syncStore.js';
 import { formatDateTime } from './backupMessages.js';
 import SyncConflicts from './SyncConflicts.jsx';
+import { describeSyncError } from '../services/syncErrorDetails.js';
 
 export default function SyncSection() {
   const authStatus = useSyncStore((state) => state.authStatus);
@@ -276,6 +277,7 @@ function SignedInPanel() {
   const { user, sync, pendingCount, controller } = useSyncStore();
   const [signOutError, setSignOutError] = useState(false);
   const status = describeSyncState(sync, pendingCount);
+  const errorDetails = sync.status === SYNC_STATE.ERROR ? describeSyncError(sync) : null;
 
   return (
     <>
@@ -285,6 +287,15 @@ function SignedInPanel() {
       <p className={`sync-status ${status.error ? 'sync-status--error' : ''}`} role="status">
         {status.text}
       </p>
+      {errorDetails && (
+        <div className="settings-section__meta sync-status__details">
+          {errorDetails.summary && <p>{errorDetails.summary}</p>}
+          <p>
+            Detalle: <code>{errorDetails.message}</code>
+          </p>
+          {errorDetails.hint && <p>{errorDetails.hint}</p>}
+        </div>
+      )}
       <div className="settings-section__actions">
         <button
           type="button"

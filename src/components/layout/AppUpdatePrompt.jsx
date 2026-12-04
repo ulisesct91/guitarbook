@@ -1,5 +1,7 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
+const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+
 /**
  * Registers the service worker and tells the user when the app is ready to
  * work offline or when a new version is waiting. Updating is the user's
@@ -11,6 +13,17 @@ export default function AppUpdatePrompt() {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
+    // An installed app can stay open for days: look for a new version regularly, not only at launch.
+    onRegisteredSW(swUrl, registration) {
+      if (!registration) return;
+      const checkForUpdate = () => {
+        if (navigator.onLine) registration.update().catch(() => {});
+      };
+      setInterval(checkForUpdate, UPDATE_CHECK_INTERVAL_MS);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForUpdate();
+      });
+    },
     onRegisterError: (error) => console.error('Offline support could not be enabled', error),
   });
 
