@@ -5,7 +5,9 @@ import { buildLineSegments } from '../../songs/utils/lineSegments.js';
 import { createId } from '../../../utils/createId.js';
 import { removeChord, upsertChord } from '../utils/contentEdits.js';
 import { copySectionChords, findChordCopyTargets } from '../utils/copySectionChords.js';
+import { extractProgression, placeSequenceChord } from '../utils/chordSequence.js';
 import { tokenizeWords } from '../utils/words.js';
+import ChordSequenceBar from './ChordSequenceBar.jsx';
 import ChordSelectorDialog from './ChordSelectorDialog.jsx';
 import CopyChordsDialog from './CopyChordsDialog.jsx';
 
@@ -16,6 +18,9 @@ function preview(lyrics) {
 export default function ChordPlacementEditor({ sections, onChange, keyChords, songChords }) {
   const [target, setTarget] = useState(null);
   const [copySourceId, setCopySourceId] = useState(null);
+  // { source, progression, index, completed, history }: the progression is a snapshot,
+  // so placing chords on the source section itself does not change it.
+  const [sequence, setSequence] = useState(null);
 
   if (sections.length === 0) {
     return <p className="editor-hint">Primero escribe o pega la letra en la pestaña «Letra».</p>;
@@ -39,29 +44,88 @@ export default function ChordPlacementEditor({ sections, onChange, keyChords, so
     setCopySourceId(null);
   };
 
+  const startSequence = (section) => {
+    const progression = extractProgression(section).flatMap((line, lineIndex) => line.map((chord) => ({ chord, lineIndex })));
+    setSequence({ source: section, progression, index: 0, completed: false, history: [] });
+  };
+
+  const advance = (current, nextIndex) => ({
+    ...current,
+    index: nextIndex % current.progression.length,
+    completed: nextIndex >= current.progression.length,
+  });
+
+  const placeNext = (lineId, word) => {
+    const { chord } = sequence.progression[sequence.index];
+    onChange(placeSequenceChord(sections, lineId, chord, word, createId));
+    setSequence((current) => ({
+      ...advance(current, current.index + 1),
+      history: [...current.history, { sections, index: current.index }],
+    }));
+  };
+
+  const undoPlacement = () => {
+    const last = sequence.history.at(-1);
+    onChange(last.sections);
+    setSequence((current) => ({ ...current, index: last.index, completed: false, history: current.history.slice(0, -1) }));
+  };
+
+  const selectInLine = (line, selection) => {
+    if (sequence) placeNext(line.id, selection.word ?? null);
+    else setTarget({ lineId: line.id, ...selection });
+  };
+
   return (
-    <div className="chord-editor">
-      <p className="editor-hint">
-        Toca una palabra para ponerle un acorde. Usa <span aria-hidden="true">＋</span>
-        <span className="visually-hidden">el botón Añadir</span> para un acorde al inicio de la línea.
-      </p>
+    <div className={`chord-editor ${sequence ? 'chord-editor--sequence' : ''}`}>
+      {sequence ? (
+        <ChordSequenceBar
+          source={sequence.source}
+          progression={sequence.progression}
+          index={sequence.index}
+          completed={sequence.completed}
+          canUndo={sequence.history.length > 0}
+          onJump={(index) => setSequence((current) => ({ ...current, index, completed: false }))}
+          onSkip={() => setSequence((current) => advance(current, current.index + 1))}
+          onUndo={undoPlacement}
+          onFinish={() => setSequence(null)}
+        />
+      ) : (
+        <p className="editor-hint">
+          Toca una palabra para ponerle un acorde. Usa <span aria-hidden="true">＋</span>
+          <span className="visually-hidden">el botón Añadir</span> para un acorde al inicio de la línea.
+        </p>
+      )}
       {sections.map((section) => (
         <section key={section.id} className="chord-editor__section">
           <div className="chord-editor__section-header">
             <h2 className="section-title">{getSectionLabel(section)}</h2>
-            {findChordCopyTargets(sections, section.id).length > 0 && (
-              <button
-                type="button"
-                className="button button--quiet chord-editor__copy"
-                aria-label={`Copiar acordes de «${getSectionLabel(section)}» a secciones con la misma letra`}
-                onClick={() => setCopySourceId(section.id)}
-              >
-                Copiar acordes
-              </button>
+            {!sequence && (
+              <div className="chord-editor__section-actions">
+                {findChordCopyTargets(sections, section.id).length > 0 && (
+                  <button
+                    type="button"
+                    className="button button--quiet chord-editor__copy"
+                    aria-label={`Copiar acordes de «${getSectionLabel(section)}» a secciones con la misma letra`}
+                    onClick={() => setCopySourceId(section.id)}
+                  >
+                    Copiar acordes
+                  </button>
+                )}
+                {sections.length > 1 && section.lines.some((line) => line.chords.length > 0) && (
+                  <button
+                    type="button"
+                    className="button button--quiet chord-editor__copy"
+                    aria-label={`Colocar en secuencia los acordes de «${getSectionLabel(section)}» en otra sección`}
+                    onClick={() => startSequence(section)}
+                  >
+                    Colocar en secuencia
+                  </button>
+                )}
+              </div>
             )}
           </div>
           {section.lines.map((line) => (
-            <EditableLine key={line.id} line={line} onSelect={(selection) => setTarget({ lineId: line.id, ...selection })} />
+            <EditableLine key={line.id} line={line} onSelect={(selection) => selectInLine(line, selection)} />
           ))}
         </section>
       ))}

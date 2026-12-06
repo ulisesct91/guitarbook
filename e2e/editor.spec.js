@@ -199,3 +199,38 @@ test('copies the chords of a chorus to the repeated choruses', async ({ page }) 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Canta, acorde G' })).toHaveCount(3);
 });
+
+test('places the progression of a verse on another verse in sequence', async ({ page }) => {
+  await createSongWithLyrics(page, {
+    lyrics: '[Estrofa]\nCuando la noche cae\nsobre mí\n\n[Estrofa]\nTu amor me guarda\nen la tormenta',
+  });
+
+  await placeChord(page, 'Cuando', 'G');
+  await placeChord(page, 'noche', 'C');
+  await placeChord(page, 'sobre', 'D7');
+
+  await page.getByRole('button', { name: /^Colocar en secuencia los acordes de «Estrofa»/ }).first().click();
+  const bar = page.getByRole('region', { name: 'Colocar acordes en secuencia' });
+  await expect(bar).toContainText('Siguiente: G (1 de 3)');
+
+  await page.getByRole('button', { name: 'Tu', exact: true }).click();
+  await expect(bar).toContainText('Siguiente: C (2 de 3)');
+  await page.getByRole('button', { name: 'me', exact: true }).click();
+  // Wrong word: undo and place it again.
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByRole('button', { name: 'me', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'guarda', exact: true }).click();
+  await page.getByRole('button', { name: 'Añadir acorde al inicio de la línea «en la tormenta»' }).click();
+  await expect(bar).toContainText('Progresión completa');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Terminar' }).click();
+  await expect(bar).toBeHidden();
+  await expect(saveStatus(page)).toHaveText('Guardado');
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Tu, acorde G' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'guarda, acorde C' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'en, acorde D7' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'me', exact: true })).toBeVisible();
+});
