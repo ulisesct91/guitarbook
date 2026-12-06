@@ -26,7 +26,7 @@ async function openLyricsMode(page) {
 }
 
 async function placeChord(page, wordName, symbol) {
-  await page.getByRole('button', { name: wordName, exact: true }).click();
+  await page.getByRole('button', { name: wordName, exact: true }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Acorde', { exact: true }).fill(symbol);
   await dialog.getByRole('button', { name: 'Guardar' }).click();
@@ -169,4 +169,33 @@ test('keeps lyrics typed right before leaving the editor', async ({ page }) => {
   await expect(page.locator('.chord-lyrics')).toContainText('Escrito con prisa');
   await page.reload();
   await expect(page.locator('.chord-lyrics')).toContainText('Escrito con prisa');
+});
+
+test('copies the chords of a chorus to the repeated choruses', async ({ page }) => {
+  await createSongWithLyrics(page, {
+    lyrics: '[Coro]\nCanta mi alma\nGloria a Dios\n\n[Estrofa]\nOtra cosa\n\n[Coro]\nCanta mi alma\nGloria a Dios\n\n[Coro]\nCanta mi alma\nGloria al Rey',
+  });
+
+  await expect(page.getByRole('button', { name: /^Copiar acordes/ })).toHaveCount(0);
+  await placeChord(page, 'Canta', 'G');
+  await placeChord(page, 'Gloria', 'D7');
+
+  await page.getByRole('button', { name: /^Copiar acordes de «Coro»/ }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Copiar acordes de «Coro»' });
+  const identical = dialog.getByRole('checkbox', { name: /Misma letra/ });
+  const partial = dialog.getByRole('checkbox', { name: /1 de 2 líneas iguales/ });
+  await expect(identical).toBeChecked();
+  await expect(partial).not.toBeChecked();
+  await partial.check();
+  await dialog.getByRole('button', { name: 'Copiar acordes' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(saveStatus(page)).toHaveText('Guardado');
+
+  await expect(page.getByRole('button', { name: 'Canta, acorde G' })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Gloria, acorde D7' })).toHaveCount(2);
+  // The line that differs keeps no chords.
+  await expect(page.getByRole('button', { name: 'Gloria', exact: true })).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Canta, acorde G' })).toHaveCount(3);
 });

@@ -4,8 +4,10 @@ import { getSectionLabel } from '../../songs/components/songLabels.js';
 import { buildLineSegments } from '../../songs/utils/lineSegments.js';
 import { createId } from '../../../utils/createId.js';
 import { removeChord, upsertChord } from '../utils/contentEdits.js';
+import { copySectionChords, findChordCopyTargets } from '../utils/copySectionChords.js';
 import { tokenizeWords } from '../utils/words.js';
 import ChordSelectorDialog from './ChordSelectorDialog.jsx';
+import CopyChordsDialog from './CopyChordsDialog.jsx';
 
 function preview(lyrics) {
   return lyrics.length > 30 ? `${lyrics.slice(0, 30)}…` : lyrics;
@@ -13,6 +15,7 @@ function preview(lyrics) {
 
 export default function ChordPlacementEditor({ sections, onChange, keyChords, songChords }) {
   const [target, setTarget] = useState(null);
+  const [copySourceId, setCopySourceId] = useState(null);
 
   if (sections.length === 0) {
     return <p className="editor-hint">Primero escribe o pega la letra en la pestaña «Letra».</p>;
@@ -29,6 +32,13 @@ export default function ChordPlacementEditor({ sections, onChange, keyChords, so
     setTarget(null);
   };
 
+  const copySource = sections.find((section) => section.id === copySourceId);
+
+  const copyChords = (targetIds) => {
+    onChange(copySectionChords(sections, copySourceId, targetIds, createId));
+    setCopySourceId(null);
+  };
+
   return (
     <div className="chord-editor">
       <p className="editor-hint">
@@ -37,7 +47,19 @@ export default function ChordPlacementEditor({ sections, onChange, keyChords, so
       </p>
       {sections.map((section) => (
         <section key={section.id} className="chord-editor__section">
-          <h2 className="section-title">{getSectionLabel(section)}</h2>
+          <div className="chord-editor__section-header">
+            <h2 className="section-title">{getSectionLabel(section)}</h2>
+            {findChordCopyTargets(sections, section.id).length > 0 && (
+              <button
+                type="button"
+                className="button button--quiet chord-editor__copy"
+                aria-label={`Copiar acordes de «${getSectionLabel(section)}» a secciones con la misma letra`}
+                onClick={() => setCopySourceId(section.id)}
+              >
+                Copiar acordes
+              </button>
+            )}
+          </div>
           {section.lines.map((line) => (
             <EditableLine key={line.id} line={line} onSelect={(selection) => setTarget({ lineId: line.id, ...selection })} />
           ))}
@@ -53,6 +75,15 @@ export default function ChordPlacementEditor({ sections, onChange, keyChords, so
           onSave={saveChord}
           onRemove={deleteChord}
           onClose={() => setTarget(null)}
+        />
+      )}
+
+      {copySource && (
+        <CopyChordsDialog
+          source={copySource}
+          targets={findChordCopyTargets(sections, copySource.id)}
+          onCopy={copyChords}
+          onClose={() => setCopySourceId(null)}
         />
       )}
     </div>
