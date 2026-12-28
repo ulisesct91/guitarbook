@@ -289,7 +289,8 @@
 .sing-song {
   --sing-size: calc(clamp(1.5rem, 1.1rem + 1.6vw, 2.6rem) * var(--sing-scale, 1));
 
-  max-width: 60rem;
+  /* The column widens with the text size so a verse still fits on one row. */
+  max-width: max(60rem, calc(var(--sing-size) * 24));
   margin: 0 auto;
   padding: var(--space-4) var(--space-5) calc(var(--space-16) + env(safe-area-inset-bottom));
   text-align: center;
