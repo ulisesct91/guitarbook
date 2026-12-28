@@ -81,3 +81,25 @@ export function groupSegmentsForDisplay(segments, getLabel) {
 
   return groups.map(({ start, label, chords, text }) => ({ start, label, chords, text }));
 }
+
+/**
+ * Splits display groups into runs that must stay on one row: a line may only
+ * wrap where whitespace separates two groups, never inside a word whose
+ * letters are split across groups by a chord ("aq" + "uí" stays "aquí").
+ *
+ * @param groups output of groupSegmentsForDisplay (anything with `text`)
+ * @returns arrays of consecutive groups
+ */
+export function groupIntoUnbreakableRuns(groups) {
+  const runs = [];
+  let previous = null;
+
+  for (const group of groups) {
+    const joinsPrevious = previous !== null && /\S$/.test(previous.text) && /^\S/.test(group.text);
+    if (joinsPrevious) runs.at(-1).push(group);
+    else runs.push([group]);
+    previous = group;
+  }
+
+  return runs;
+}

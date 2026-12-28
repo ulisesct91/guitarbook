@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLineSegments, groupSegmentsForDisplay } from './lineSegments.js';
+import { buildLineSegments, groupIntoUnbreakableRuns, groupSegmentsForDisplay } from './lineSegments.js';
 
 const chord = (id, char_position) => ({ id, root: 'G', quality: '', bass: null, char_position });
 
@@ -70,5 +70,24 @@ describe('groupSegmentsForDisplay', () => {
       ['Amaj7', 'a '],
       ['D', 'b c'],
     ]);
+  });
+});
+
+describe('groupIntoUnbreakableRuns', () => {
+  const labelOf = (segment) => segment.chords.map((c) => c.root).join(' ');
+  const at = (id, char_position, root) => ({ id, root, quality: '', bass: null, char_position });
+
+  it('keeps the letters of a word split by a chord together', () => {
+    const lyrics = 'Dios está aquí';
+    const groups = groupSegmentsForDisplay(buildLineSegments(lyrics, [at('a', 12, 'G')]), labelOf);
+    const runs = groupIntoUnbreakableRuns(groups);
+    const texts = runs.map((run) => run.map((g) => g.text).join(''));
+    expect(texts).toContain('aquí');
+    expect(texts.join('')).toBe(lyrics);
+  });
+
+  it('allows wrapping between separate words', () => {
+    const groups = groupSegmentsForDisplay(buildLineSegments('hola mundo', []), labelOf);
+    expect(groupIntoUnbreakableRuns(groups)).toHaveLength(3);
   });
 });

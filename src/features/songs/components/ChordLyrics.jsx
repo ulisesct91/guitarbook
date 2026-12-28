@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { formatChord } from '../../music-engine/index.js';
-import { buildLineSegments, groupSegmentsForDisplay } from '../utils/lineSegments.js';
+import { buildLineSegments, groupIntoUnbreakableRuns, groupSegmentsForDisplay } from '../utils/lineSegments.js';
 import { getSectionLabel } from './songLabels.js';
 
 /**
@@ -33,23 +33,27 @@ function ChordLine({ line, renderChord, onChordSelect }) {
 
   return (
     <p className="chord-line">
-      {groups.map((group) => (
-        <span key={group.start} className="chord-seg">
-          {hasChords && (
-            <span className="chord-seg__chord">
-              {onChordSelect
-                ? group.chords.map((chord, index) => (
-                    <Fragment key={chord.id}>
-                      {index > 0 && ' '}
-                      <button type="button" className="chord-button" onClick={() => onChordSelect(chord)}>
-                        {renderChord(chord)}
-                      </button>
-                    </Fragment>
-                  ))
-                : group.label}
+      {groupIntoUnbreakableRuns(groups).map((run) => (
+        <span key={run[0].start} className="chord-word">
+          {run.map((group) => (
+            <span key={group.start} className="chord-seg">
+              {hasChords && (
+                <span className="chord-seg__chord">
+                  {onChordSelect
+                    ? group.chords.map((chord, index) => (
+                        <Fragment key={chord.id}>
+                          {index > 0 && ' '}
+                          <button type="button" className="chord-button" onClick={() => onChordSelect(chord)}>
+                            {renderChord(chord)}
+                          </button>
+                        </Fragment>
+                      ))
+                    : group.label}
+                </span>
+              )}
+              <span className="chord-seg__text">{group.text}</span>
             </span>
-          )}
-          <span className="chord-seg__text">{group.text}</span>
+          ))}
         </span>
       ))}
     </p>

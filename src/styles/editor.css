@@ -43,6 +43,12 @@
   color: var(--color-lyrics);
 }
 
+/* A word split by a chord is one unit: the line wraps only between words. */
+.chord-word {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
 .chord-seg {
   display: inline-flex;
   flex-direction: column;
