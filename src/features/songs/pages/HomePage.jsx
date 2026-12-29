@@ -38,7 +38,7 @@ export default function HomePage() {
           // On computers the sidebar has the same switch.
           <Link to="/cantar" className="button home-sing-switch">
             <Icon name="sing" size={18} />
-            <span>Modo cantar</span>
+            <span>Himnario</span>
           </Link>
         }
       />

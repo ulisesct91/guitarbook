@@ -23,7 +23,7 @@ async function createHymn(page, { title, hymnal, number, lyrics, chord }) {
 test('asks guitar or sing when the app opens, and switches between them', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '¿Qué quieres hacer?' })).toBeVisible();
-  await page.getByRole('button', { name: /Cantar/ }).click();
+  await page.getByRole('button', { name: /Himnario/ }).click();
   await expect(page).toHaveURL(/\/cantar$/);
 
   await page.getByRole('link', { name: 'Modo guitarra' }).click();

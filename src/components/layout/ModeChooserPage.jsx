@@ -13,7 +13,7 @@ const MODES = [
   {
     to: '/cantar',
     icon: 'sing',
-    title: 'Cantar',
+    title: 'Himnario',
     description: 'Busca un himno y muestra solo la letra, para el culto.',
   },
 ];

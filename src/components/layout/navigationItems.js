@@ -18,4 +18,4 @@ export const MOBILE_ITEMS = ['/', '/songs', '/songs/new', '/playlists', '/settin
 );
 
 /** Switch to sing mode (lyrics only), outside the guitar navigation. */
-export const SING_MODE_ITEM = Object.freeze({ to: '/cantar', label: 'Modo cantar', icon: 'sing' });
+export const SING_MODE_ITEM = Object.freeze({ to: '/cantar', label: 'Himnario', icon: 'sing' });

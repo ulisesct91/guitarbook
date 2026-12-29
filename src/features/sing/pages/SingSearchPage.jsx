@@ -51,7 +51,7 @@ export default function SingSearchPage() {
     <div className="sing-page">
       <SingModeBar />
       <main className="sing-search">
-        <h1 className="sing-search__title">Cantar</h1>
+        <h1 className="sing-search__title">Himnario</h1>
         {status === LOAD_STATUS.LOADING && <Skeleton label="Cargando himnos…" />}
         {status === LOAD_STATUS.ERROR && (
           <StatusMessage variant="error" title="No se pudieron cargar las canciones">
