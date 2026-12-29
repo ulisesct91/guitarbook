@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeSingSections, formatScrollSpeed } from './singSections.js';
+import { describeSingSections, formatScrollSpeed, isPartName } from './singSections.js';
 
 const line = (lyrics) => ({ id: lyrics, lyrics });
 const section = (id, type, name = null, lyrics = ['letra']) => ({ id, type, name, lines: lyrics.map(line) });
@@ -30,6 +30,37 @@ describe('describeSingSections', () => {
     const result = describeSingSections([section('a', 'intro', null, ['  ']), section('b', 'chorus', null, ['uno', ''])]);
     expect(result).toHaveLength(1);
     expect(result[0].lines.map((l) => l.lyrics)).toEqual(['uno']);
+  });
+});
+
+describe('part names typed among the lyrics', () => {
+  it.each(['CORO', 'Coro:', '(Coro)', '2', '3.', 'Estrofa 2', 'Pre-coro'])('takes "%s" as a name', (text) => {
+    expect(isPartName(text)).toBe(true);
+  });
+
+  it.each(['Coro de ángeles', 'Santo', '3 veces santo', '¡Aleluya!', 'Final feliz'])('takes "%s" as lyrics', (text) => {
+    expect(isPartName(text)).toBe(false);
+  });
+
+  it('leaves them out, keeping the parts apart', () => {
+    const [result] = describeSingSections([section('a', 'verse', null, ['1', 'uno', 'CORO', 'dos', 'tres'])]);
+    expect(result.lines.map((l) => [l.lyrics, l.startsPart])).toEqual([
+      ['uno', false],
+      ['dos', true],
+      ['tres', false],
+    ]);
+  });
+
+  it('leaves out a section with nothing else, also when numbering verses', () => {
+    const result = describeSingSections([
+      section('a', 'verse'),
+      section('b', 'verse', null, ['CORO']),
+      section('c', 'verse'),
+    ]);
+    expect(result.map(({ id, number }) => [id, number])).toEqual([
+      ['a', '1'],
+      ['c', '2'],
+    ]);
   });
 });
 

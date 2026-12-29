@@ -380,7 +380,6 @@
   width: 100%;
   max-width: max(60rem, calc(var(--sing-size) * 24));
   margin: auto;
-  /* Room below for the name of the first section. */
   padding: var(--space-4) var(--space-5) calc(var(--sing-size) * 1.2);
   text-align: center;
 }
@@ -417,38 +416,6 @@
   margin-bottom: max(3rem, 1.8em);
 }
 
-/* In the gap above the section, without a row of its own among the words. */
-.sing-lyrics__label {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  left: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6em;
-  margin: 0 0 0.3em;
-  color: var(--color-text-muted);
-  font-family: var(--font-ui);
-  font-size: 0.45em;
-  font-weight: 650;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-/* The verse number: a quiet badge, so it does not compete with the words. */
-.sing-lyrics__number {
-  display: inline-grid;
-  min-width: 1.9em;
-  height: 1.9em;
-  padding: 0 0.4em;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--color-text-muted) 45%, transparent);
-  border-radius: var(--radius-full);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-
 .sing-lyrics__line {
   margin: 0;
   color: var(--color-lyrics);
@@ -456,6 +423,11 @@
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+/* Words that start another part within a section (their "CORO" is not shown). */
+.sing-lyrics__line--part {
+  margin-top: 0.9em;
 }
 
 /* Reading bar: a faint band one row tall at --focus-y. The automatic

@@ -79,10 +79,9 @@ function SingSong({ song }) {
     },
   });
 
-  // The first sung line of the section goes to the reading bar.
+  // The first line of the section goes to the reading bar.
   const jumpTo = (sectionId) => {
-    const section = document.getElementById(singSectionId(sectionId));
-    const line = section?.querySelector('.sing-lyrics__line:not([data-cue])') ?? section?.querySelector('.sing-lyrics__line');
+    const line = document.getElementById(singSectionId(sectionId))?.querySelector('.sing-lyrics__line');
     if (!line) return;
     const top = line.getBoundingClientRect().top + window.scrollY - barRef.current.getBoundingClientRect().top;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

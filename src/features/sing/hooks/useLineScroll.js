@@ -5,12 +5,10 @@ const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 /**
  * The rows of sung text as laid out on screen, with their position in the
- * page. A line that wraps gives several rows; section names give none.
+ * page. A line that wraps gives several rows.
  */
 function measureRows(container) {
-  const all = [...container.querySelectorAll('.sing-lyrics__line')];
-  const sung = all.filter((element) => element.dataset.cue === undefined);
-  const lines = sung.length > 0 ? sung : all;
+  const lines = [...container.querySelectorAll('.sing-lyrics__line')];
   return lines.flatMap((element, line) => {
     const box = element.getBoundingClientRect();
     const count = Math.max(1, Math.round(box.height / parseFloat(getComputedStyle(element).lineHeight)));

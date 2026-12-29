@@ -1,15 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findNearestRow, findSameRow, getRowSeconds, isSungLine } from './singPacing.js';
-
-describe('isSungLine', () => {
-  it.each(['CORO', 'Coro:', '(Coro)', '2', '3.', 'Estrofa 2', 'Pre-coro', '//'])('takes "%s" as a cue', (text) => {
-    expect(isSungLine(text)).toBe(false);
-  });
-
-  it.each(['Coro de ángeles', 'Santo', '3 veces santo', '¡Aleluya!', 'Final feliz'])('takes "%s" as lyrics', (text) => {
-    expect(isSungLine(text)).toBe(true);
-  });
-});
+import { findNearestRow, findSameRow, getRowSeconds } from './singPacing.js';
 
 describe('getRowSeconds', () => {
   it('gives longer rows more time', () => {

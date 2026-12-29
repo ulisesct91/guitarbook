@@ -12,18 +12,6 @@ const MIN_ROW_SECONDS = 2;
 const SECTION_PAUSE_SECONDS = 1;
 const LEAD_IN_SECONDS = 1;
 
-const CUE_LINE = /^(?:(?:pre-?\s?)?coro|estribillo|estrofa|verso|puente|intro|final)?\s*\d*$/;
-
-/** Whether a line is sung: "CORO", "2." or "(Estrofa 3)" typed among the lyrics are only cues. */
-export function isSungLine(lyrics) {
-  const text = lyrics
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, '');
-  return !CUE_LINE.test(text);
-}
-
 /** How long the reading bar stays on a row, in seconds. */
 export function getRowSeconds({ characters, endsSection = false }, speed, { leadIn = false } = {}) {
   const singing = Math.max(MIN_ROW_SECONDS, SECONDS_PER_ROW + characters * SECONDS_PER_CHARACTER);

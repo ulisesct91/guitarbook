@@ -4,6 +4,33 @@ import { SCROLL_SPEED } from '../../practice/utils/practiceSettings.js';
 
 const TRAILING_NUMBER = /^(.*\S)\s+(\d+)$/;
 
+const PART_NAME = /^(?:(?:pre-?\s?)?coro|estribillo|estrofa|verso|puente|intro|final)?\s*\d*$/;
+
+/** Whether a line only names a part, typed among the lyrics: "CORO", "2.", "(Estrofa 3)". */
+export function isPartName(lyrics) {
+  const text = lyrics
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, '');
+  return PART_NAME.test(text);
+}
+
+/** The lines with words, without part names; the words after one start a part of their own. */
+function getSungLines(lines) {
+  const sung = [];
+  let afterName = false;
+  for (const line of lines) {
+    if (isPartName(line.lyrics)) {
+      afterName ||= line.lyrics.trim() !== '';
+    } else {
+      sung.push({ ...line, startsPart: afterName && sung.length > 0 });
+      afterName = false;
+    }
+  }
+  return sung;
+}
+
 /**
  * The sections to show in sing mode (only those with words), each with its
  * label and, apart, its number ("Estrofa" + "2"), so the number can be shown
@@ -12,7 +39,7 @@ const TRAILING_NUMBER = /^(.*\S)\s+(\d+)$/;
  */
 export function describeSingSections(sections) {
   const visible = sections
-    .map((section) => ({ section, lines: section.lines.filter((line) => line.lyrics.trim() !== '') }))
+    .map((section) => ({ section, lines: getSungLines(section.lines) }))
     .filter(({ lines }) => lines.length > 0);
 
   const isUnnamedVerse = ({ section }) => section.type === SECTION_TYPES.VERSE && !section.name;

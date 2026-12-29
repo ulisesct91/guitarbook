@@ -134,7 +134,9 @@ test('the reading bar starts on the first line and stops only on sung lines', as
   });
   await page.goto('/cantar');
   await page.getByRole('link', { name: /Abre los cielos/ }).click();
-  await expect(page.getByRole('heading', { name: 'Coro' })).toBeVisible();
+  // Section names are announced but not shown, nor is "CORO" typed above the words.
+  await expect(page.getByRole('heading', { name: 'Coro' })).toHaveClass('visually-hidden');
+  await expect(page.locator('.sing-lyrics__line')).toHaveText(['Primera línea', 'Segunda línea', 'Tercera línea', 'Cuarta línea']);
   // On the bar before playing, also with other text sizes.
   await expect.poll(() => page.evaluate(lineOnBar)).toBe('Primera línea');
   await page.getByRole('button', { name: 'Reducir tamaño de letra' }).click();
@@ -154,9 +156,8 @@ test('the reading bar starts on the first line and stops only on sung lines', as
   await expect(page.getByRole('button', { name: 'Pausar desplazamiento' })).toBeVisible();
   // It stops by itself after the last line.
   await expect(play).toBeVisible({ timeout: 15_000 });
-  // "CORO" may be crossed while gliding, but the bar never stays on it.
   const visited = await page.evaluate(() => window.visited);
-  expect(visited.filter((line) => line !== 'CORO')).toEqual(['Primera línea', 'Segunda línea', 'Tercera línea', 'Cuarta línea']);
+  expect(visited).toEqual(['Primera línea', 'Segunda línea', 'Tercera línea', 'Cuarta línea']);
   expect(await page.evaluate(lineOnBar)).toBe('Cuarta línea');
 
   // Playing again starts over; a jump goes on from the chosen section.
