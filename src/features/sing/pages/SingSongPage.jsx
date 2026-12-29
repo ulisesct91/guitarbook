@@ -11,11 +11,12 @@ import { formatHymnReference } from '../../songs/utils/formatHymnReference.js';
 import { formatSongTitle } from '../../songs/utils/formatSongTitle.js';
 import SingDock from '../components/SingDock.jsx';
 import SingLyrics from '../components/SingLyrics.jsx';
-import { useLineScroll } from '../hooks/useLineScroll.js';
-import { useManualScrollPause } from '../hooks/useManualScrollPause.js';
+import { useReadingBar } from '../hooks/useReadingBar.js';
 import { useScrollProgress } from '../hooks/useScrollProgress.js';
+import { useSingShortcuts } from '../hooks/useSingShortcuts.js';
 import { SING_THEMES, useSingSettings } from '../services/singSettingsStore.js';
-import { describeSingSections, singSectionId } from '../utils/singSections.js';
+import { describeSingSections } from '../utils/singSections.js';
+import { SING_ACTIONS, findAdjacentSectionLine, findChorusLine, findSectionLine } from '../utils/singShortcuts.js';
 
 const THEME_COLORS = { [SING_THEMES.DARK]: '#0a0a0a', [SING_THEMES.LIGHT]: '#f6f3ea' };
 
@@ -52,6 +53,7 @@ function SingSong({ song }) {
   const fullscreen = useFullscreen();
   const { fontSize, setFontSize, scrollSpeed, changeScrollSpeed, theme, toggleTheme } = useSingSettings();
   const sections = useMemo(() => describeSingSections(song.sections), [song.sections]);
+  const hasLyrics = sections.length > 0;
   const [scrolling, setScrolling] = useState(false);
   // Scrolling by hand pauses the automatic scrolling until Reanudar or play.
   const [pausedByHand, setPausedByHand] = useState(false);
@@ -64,37 +66,42 @@ function SingSong({ song }) {
     setScrolling(value);
     setPausedByHand(false);
   };
-  const restartScroll = useLineScroll({
-    active: scrolling,
+  const readingBar = useReadingBar({
+    sections,
+    playing: scrolling,
     speed: scrollSpeed,
     lyricsRef,
     barRef,
+    entry: location.key,
+    songId: song.id,
     onEnd: () => startStop(false),
-  });
-  useManualScrollPause({
-    active: scrolling,
     onManualScroll: () => {
       setScrolling(false);
       setPausedByHand(true);
     },
   });
 
-  // The first line of the section goes to the reading bar.
-  const jumpTo = (sectionId) => {
-    const line = document.getElementById(singSectionId(sectionId))?.querySelector('.sing-lyrics__line');
-    if (!line) return;
-    const top = line.getBoundingClientRect().top + window.scrollY - barRef.current.getBoundingClientRect().top;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // A smooth jump would fight the automatic scrolling, which goes on from the new place.
-    window.scrollTo({ top, behavior: scrolling || reduceMotion ? 'instant' : 'smooth' });
-    restartScroll();
+  const goToLine = (line) => {
+    if (line !== null) readingBar.current?.goToLine(line);
   };
+  const goToSection = (direction) =>
+    goToLine(findAdjacentSectionLine(sections, readingBar.current.getLine(), direction));
+  const actions = {
+    [SING_ACTIONS.TOGGLE]: () => startStop(!scrolling),
+    [SING_ACTIONS.NEXT_LINE]: () => readingBar.current.goToNextLine(1),
+    [SING_ACTIONS.PREVIOUS_LINE]: () => readingBar.current.goToNextLine(-1),
+    [SING_ACTIONS.NEXT_SECTION]: () => goToSection(1),
+    [SING_ACTIONS.PREVIOUS_SECTION]: () => goToSection(-1),
+    [SING_ACTIONS.CHORUS]: () => goToLine(findChorusLine(sections, readingBar.current.getLine())),
+    [SING_ACTIONS.FASTER]: () => changeScrollSpeed(1),
+    [SING_ACTIONS.SLOWER]: () => changeScrollSpeed(-1),
+  };
+  useSingShortcuts({ enabled: hasLyrics, onAction: (action) => actions[action]() });
 
   // Back to the search as it was (text and hymnal).
   const backTo = `/cantar${location.state?.search ? `?${location.state.search}` : ''}`;
   const reference = formatHymnReference(song);
   const dark = theme === SING_THEMES.DARK;
-  const hasLyrics = sections.length > 0;
 
   return (
     <div className="sing-stage" style={{ '--sing-scale': fontSize / 100 }}>
@@ -160,7 +167,7 @@ function SingSong({ song }) {
           <div className="sing-fade sing-fade--top" aria-hidden="true" />
           <SingDock
             sections={sections}
-            onJump={jumpTo}
+            onJump={(sectionId) => goToLine(findSectionLine(sections, sectionId))}
             scrolling={scrolling}
             onToggle={() => startStop(!scrolling)}
             speed={scrollSpeed}

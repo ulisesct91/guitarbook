@@ -30,6 +30,7 @@ export default function SingDock({ sections, onJump, scrolling, onToggle, speed,
           type="button"
           className="sing-dock__step"
           aria-label="Más lento"
+          aria-keyshortcuts="-"
           disabled={speed <= SCROLL_SPEED.MIN}
           onClick={() => onChangeSpeed(-1)}
         >
@@ -39,6 +40,7 @@ export default function SingDock({ sections, onJump, scrolling, onToggle, speed,
           type="button"
           className={`sing-dock__play ${scrolling ? 'sing-dock__play--active' : ''}`}
           aria-label={scrolling ? 'Pausar desplazamiento' : 'Desplazar la letra automáticamente'}
+          aria-keyshortcuts="Space"
           aria-pressed={scrolling}
           onClick={onToggle}
         >
@@ -48,6 +50,7 @@ export default function SingDock({ sections, onJump, scrolling, onToggle, speed,
           type="button"
           className="sing-dock__step"
           aria-label="Más rápido"
+          aria-keyshortcuts="+"
           disabled={speed >= SCROLL_SPEED.MAX}
           onClick={() => onChangeSpeed(1)}
         >

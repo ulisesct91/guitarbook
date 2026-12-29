@@ -287,6 +287,11 @@
   --focus-y: 38dvh;
 }
 
+/* The reading bar keeps the place itself when the layout changes. */
+.sing-page--song {
+  overflow-anchor: none;
+}
+
 .sing-page--song .sing-song-bar {
   width: 100%;
   position: relative;
@@ -422,7 +427,9 @@
   font-size: 1em;
   font-weight: 600;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  /* Long lines split into even rows, not leaving a word alone. */
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 /* Words that start another part within a section (their "CORO" is not shown). */
@@ -430,8 +437,8 @@
   margin-top: 0.9em;
 }
 
-/* Reading bar: a faint band one row tall at --focus-y. The automatic
-   scrolling brings each row of words to it (useLineScroll). */
+/* Reading bar: a faint band at --focus-y. Each line of words is brought to it,
+   and it takes the height of that line, one row or more (createReadingBar). */
 .sing-focus {
   position: fixed;
   top: var(--focus-y);

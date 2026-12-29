@@ -64,6 +64,19 @@ describe('part names typed among the lyrics', () => {
   });
 });
 
+describe('where a chorus starts', () => {
+  const chorusStarts = (sections) =>
+    describeSingSections(sections).flatMap((s) => s.lines.filter((l) => l.startsChorus).map((l) => l.lyrics));
+
+  it('marks the first line of a chorus section', () => {
+    expect(chorusStarts([section('a', 'verse', null, ['uno']), section('b', 'chorus', null, ['', 'dos', 'tres'])])).toEqual(['dos']);
+  });
+
+  it('marks the words after a typed "CORO", but not after "Pre-coro" or a number', () => {
+    expect(chorusStarts([section('a', 'verse', null, ['1', 'uno', 'CORO:', 'dos', 'Pre-coro', 'tres'])])).toEqual(['dos']);
+  });
+});
+
 describe('formatScrollSpeed', () => {
   it('shows the speed relative to the default level', () => {
     expect(formatScrollSpeed(3)).toBe('1.0×');
