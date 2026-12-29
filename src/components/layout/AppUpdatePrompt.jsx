@@ -37,7 +37,7 @@ export default function AppUpdatePrompt() {
   return (
     <div className="app-toast" role="status">
       <p className="app-toast__text">
-        {needRefresh ? 'Hay una nueva versión de GuitarBook.' : 'GuitarBook ya funciona sin conexión.'}
+        {needRefresh ? 'Hay una nueva versión de ICIAR himnario.' : 'ICIAR himnario ya funciona sin conexión.'}
       </p>
       <div className="app-toast__actions">
         {needRefresh && (

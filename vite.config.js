@@ -11,8 +11,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'GuitarBook',
-        short_name: 'GuitarBook',
+        name: 'ICIAR himnario',
+        short_name: 'ICIAR himnario',
         description: 'Tu cancionero de guitarra: letras con acordes, transposición y diagramas.',
         lang: 'es',
         start_url: '/',

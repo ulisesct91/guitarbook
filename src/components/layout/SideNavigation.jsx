@@ -35,10 +35,10 @@ function AccountSummary() {
 export default function SideNavigation() {
   return (
     <nav className="side-nav" aria-label="Navegación principal">
-      <Link to="/" className="side-nav__brand" aria-label="GuitarBook, inicio">
+      <Link to="/" className="side-nav__brand" aria-label="ICIAR himnario, inicio">
         <BrandMark />
         <span className="side-nav__wordmark">
-          Guitar<em>Book</em>
+          ICIAR <em>himnario</em>
         </span>
       </Link>
 

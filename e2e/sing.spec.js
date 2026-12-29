@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 async function createHymn(page, { title, hymnal, number, lyrics, chord }) {
   await page.goto('/songs/new');
   await page.getByLabel('Título').fill(title);
-  if (hymnal) await page.getByLabel('Himnario').fill(hymnal);
+  if (hymnal) await page.getByLabel('Himnario', { exact: true }).fill(hymnal);
   if (number) await page.getByLabel('Número de himno').fill(String(number));
   await page.getByRole('button', { name: 'Crear canción' }).click();
   await page.getByLabel('Letra de la canción').fill(lyrics);

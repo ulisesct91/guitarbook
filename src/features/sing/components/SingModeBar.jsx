@@ -9,7 +9,7 @@ export default function SingModeBar() {
       <p className="sing-mode-bar__brand">
         <BrandMark />
         <span>
-          Guitar<em>Book</em>
+          ICIAR <em>himnario</em>
         </span>
       </p>
       <Link to="/" className="button sing-mode-bar__switch">

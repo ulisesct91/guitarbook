@@ -11,9 +11,9 @@ export function getBackupErrorMessage(error) {
   switch (error.code) {
     case BACKUP_ERRORS.NOT_JSON:
     case BACKUP_ERRORS.NOT_A_BACKUP:
-      return 'Ese archivo no es una copia de seguridad de GuitarBook.';
+      return 'Ese archivo no es una copia de seguridad de ICIAR himnario.';
     case BACKUP_ERRORS.NEWER_VERSION:
-      return 'La copia se hizo con una versión más nueva de GuitarBook. Actualiza la app e inténtalo de nuevo.';
+      return 'La copia se hizo con una versión más nueva de ICIAR himnario. Actualiza la app e inténtalo de nuevo.';
     case BACKUP_ERRORS.INVALID_SONG:
       return `La copia está dañada: hay una canción con datos no válidos (${error.detail}). No se ha restaurado nada.`;
     case BACKUP_ERRORS.INVALID_PLAYLIST:

@@ -4,7 +4,7 @@ test('works without a connection once installed', async ({ page, context }) => {
   await page.goto('/');
   // The service worker takes control after precaching the whole app.
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await expect(page.getByText('GuitarBook ya funciona sin conexión.')).toBeVisible();
+  await expect(page.getByText('ICIAR himnario ya funciona sin conexión.')).toBeVisible();
   await page.getByRole('button', { name: 'Entendido' }).click();
 
   await context.setOffline(true);

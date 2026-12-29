@@ -78,7 +78,7 @@ test('rejects files that are not backups without changing anything', async ({ pa
     mimeType: 'application/json',
     buffer: Buffer.from('{"hello": "world"}'),
   });
-  await expect(page.getByText('Ese archivo no es una copia de seguridad de GuitarBook.')).toBeVisible();
+  await expect(page.getByText('Ese archivo no es una copia de seguridad de ICIAR himnario.')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 

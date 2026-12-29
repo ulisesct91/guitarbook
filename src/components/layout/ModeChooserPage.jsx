@@ -34,7 +34,7 @@ export default function ModeChooserPage() {
         <p className="mode-chooser__brand">
           <BrandMark />
           <span>
-            Guitar<em>Book</em>
+            ICIAR <em>himnario</em>
           </span>
         </p>
         <h1 className="mode-chooser__title">¿Qué quieres hacer?</h1>
