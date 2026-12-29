@@ -1,7 +1,10 @@
 import { FONT_SIZE, stepFontSize } from '../utils/practiceSettings.js';
 
-/** A− / A+ for the lyrics size; shares the per-song preference with practice mode. */
-export default function TextSizeControl({ fontSize, onChange, className = '' }) {
+/**
+ * A− / A+ for the lyrics size; shares the per-song preference with practice mode.
+ * With `showSigns`, the buttons read "A−" and "A+" instead of a small and a large A.
+ */
+export default function TextSizeControl({ fontSize, onChange, className = '', showSigns = false }) {
   const resizeBy = (direction) => onChange((current) => ({ font_size: stepFontSize(current.font_size, direction) }));
 
   return (
@@ -14,7 +17,7 @@ export default function TextSizeControl({ fontSize, onChange, className = '' }) 
         disabled={fontSize <= FONT_SIZE.MIN}
         onClick={() => resizeBy(-1)}
       >
-        <span aria-hidden="true">A</span>
+        <span aria-hidden="true">{showSigns ? 'A−' : 'A'}</span>
       </button>
       <button
         type="button"
@@ -24,7 +27,7 @@ export default function TextSizeControl({ fontSize, onChange, className = '' }) 
         disabled={fontSize >= FONT_SIZE.MAX}
         onClick={() => resizeBy(1)}
       >
-        <span aria-hidden="true">A</span>
+        <span aria-hidden="true">{showSigns ? 'A+' : 'A'}</span>
       </button>
     </div>
   );

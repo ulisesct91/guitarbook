@@ -280,20 +280,92 @@
   text-transform: uppercase;
 }
 
+/* Song screen: a teleprompter. --sing-size follows the A− / A+ control
+   (--sing-scale) and the screen width; --focus-y is the reading line. */
+.sing-stage {
+  --sing-size: calc(clamp(1.5rem, 1.1rem + 1.6vw, 2.6rem) * var(--sing-scale, 1));
+  --focus-y: 38dvh;
+}
+
+.sing-page--song .sing-song-bar {
+  position: relative;
+  z-index: 25;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .sing-song-bar__spacer {
   flex: 1;
 }
 
-/* The lyrics: large, centred, comfortable to read from afar. Sized by the
-   A− / A+ control (--sing-scale) and by the screen width. */
-.sing-song {
-  --sing-size: calc(clamp(1.5rem, 1.1rem + 1.6vw, 2.6rem) * var(--sing-scale, 1));
+/* Explicit controls: A− / A+, light or dark, fullscreen. Text beside the
+   icons when there is room; icons alone on a phone. */
+.sing-song-bar__size {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+}
 
-  /* The column widens with the text size so a verse still fits on one row. */
+.sing-song-bar__size .text-size-control__button {
+  width: auto;
+  height: calc(var(--control-md) - 6px);
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.sing-song-bar__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--control-md);
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.sing-song-bar__button:hover,
+.sing-song-bar__size .text-size-control__button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.sing-song-bar__button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .sing-song-bar__text {
+    display: none;
+  }
+
+  .sing-song-bar__button {
+    padding: 0;
+  }
+}
+
+.sing-song {
+  /* The header widens with the text size so a title still fits on one row. */
   max-width: max(60rem, calc(var(--sing-size) * 24));
   margin: 0 auto;
   padding: var(--space-4) var(--space-5) calc(var(--space-16) + env(safe-area-inset-bottom));
   text-align: center;
+}
+
+/* Room below the last line so it can rise to the reading line, above the dock. */
+.sing-song--prompter {
+  padding-bottom: calc(100dvh - var(--focus-y));
 }
 
 .sing-song__header {
@@ -319,33 +391,262 @@
   line-height: 1.15;
 }
 
+/* A reading measure of about 32 characters: most verses fit on one row and
+   the eye does not travel far. In ch of the lyrics font, so it follows A− / A+. */
+.sing-lyrics {
+  max-width: 32ch;
+  margin: 0 auto;
+  font-size: var(--sing-size);
+}
+
 .sing-lyrics__section {
-  margin-bottom: max(3rem, calc(var(--sing-size) * 1.4));
+  margin-bottom: max(3rem, 1.4em);
 }
 
 .sing-lyrics__label {
-  margin: 0 0 calc(var(--sing-size) * 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  margin: 0 0 0.3em;
   color: var(--color-text-muted);
   font-family: var(--font-ui);
-  font-size: calc(var(--sing-size) * 0.45);
+  font-size: 0.45em;
   font-weight: 650;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
+/* The verse number: a quiet badge, so it does not compete with the words. */
+.sing-lyrics__number {
+  display: inline-grid;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding: 0 0.4em;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--color-text-muted) 45%, transparent);
+  border-radius: var(--radius-full);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
 .sing-lyrics__line {
   margin: 0;
   color: var(--color-lyrics);
-  font-size: var(--sing-size);
+  font-size: 1em;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-/* Automatic scrolling: a floating capsule at the bottom, out of the way of the words.
-   The bottom padding lets the last lines scroll above it. */
-.sing-page--song .sing-song {
-  padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+/* Reading line: a faint band one line tall at --focus-y. The first line of a
+   section lands on it when jumping there. */
+.sing-focus {
+  position: fixed;
+  top: var(--focus-y);
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: calc(var(--sing-size) * 1.4);
+  border-block: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  pointer-events: none;
+}
+
+.sing-song,
+.sing-song-bar {
+  position: relative;
+  z-index: 1;
+}
+
+/* Soft fades at the edges, so lines appear and leave gently. */
+.sing-fade--top {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 10;
+  height: 12dvh;
+  background: linear-gradient(var(--color-background), transparent);
+  pointer-events: none;
+}
+
+/* How far through the hymn, on the top edge. */
+.sing-progress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 30;
+  height: 3px;
+  background: var(--color-accent);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+  pointer-events: none;
+}
+
+/* Dock: fixed at the bottom in its own band, never over the words. */
+.sing-dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background);
+  transition: opacity 400ms ease-out;
+}
+
+.sing-dock::before {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 4rem;
+  background: linear-gradient(transparent, var(--color-background));
+  content: '';
+  pointer-events: none;
+}
+
+/* Fades while scrolling with nobody touching it: a projector shows only the words. */
+.sing-dock--idle:not(:hover, :focus-within) {
+  opacity: 0.35;
+}
+
+.sing-dock__sections {
+  display: flex;
+  justify-content: safe center;
+  gap: var(--space-2);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sing-dock__section {
+  flex-shrink: 0;
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sing-dock__section:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.sing-dock__transport {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sing-dock__step,
+.sing-dock__play,
+.sing-dock__resume {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.sing-dock__step {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.sing-dock__step:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.sing-dock__step:disabled {
+  color: var(--color-muted-mark);
+  cursor: default;
+  opacity: 0.5;
+}
+
+.sing-dock__play {
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.sing-dock__play:active {
+  transform: scale(0.95);
+}
+
+.sing-dock__play--active {
+  background: var(--color-accent);
+  color: #1c1917;
+}
+
+.sing-dock__speed {
+  min-width: 3rem;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* After scrolling by hand: a discreet way back to the automatic scrolling. */
+.sing-dock__resume {
+  display: inline-flex;
+  gap: var(--space-1);
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-accent);
+  background: transparent;
+  color: var(--color-accent-text);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 650;
+}
+
+.sing-dock__step:focus-visible,
+.sing-dock__play:focus-visible,
+.sing-dock__resume:focus-visible,
+.sing-dock__section:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Wide screens: sections on the left, the transport on the right, one row. */
+@media (min-width: 900px) {
+  .sing-dock {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-inline: var(--space-6);
+  }
+
+  .sing-dock__sections {
+    flex: 1;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+
+  .sing-dock__transport {
+    margin-left: auto;
+  }
 }
 
 /* Dark lyrics for dim rooms: true black and pure white for the most contrast
@@ -357,103 +658,12 @@
   --color-text-muted: #888888;
 }
 
-.sing-page--song.theme-dark .sing-scroll-bar {
-  border-color: rgb(255 255 255 / 0.12);
-  background: rgb(24 24 24 / 0.82);
-  box-shadow: none;
+.sing-page--song.theme-dark .sing-dock {
+  border-color: rgb(255 255 255 / 0.1);
 }
 
-.sing-page--song.theme-dark .sing-scroll-bar__step {
-  color: #f2f2f2;
-}
-
-.sing-page--song.theme-dark .sing-scroll-bar__step:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.1);
-}
-
-.sing-page--song.theme-dark .sing-scroll-bar__speed {
-  color: #bdbdbd;
-}
-
-.sing-scroll-bar {
-  position: fixed;
-  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
-  left: 50%;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  box-shadow: var(--shadow-floating);
-  transform: translateX(-50%);
-  backdrop-filter: blur(10px);
-  transition: opacity 400ms ease-out;
-}
-
-/* Fades to 20% after a few seconds without the mouse or a touch. */
-.sing-scroll-bar--idle:not(:hover, :focus-within) {
-  opacity: 0.2;
-}
-
-.sing-scroll-bar__step,
-.sing-scroll-bar__play {
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.sing-scroll-bar__step {
-  width: 2.75rem;
-  height: 2.75rem;
-  background: transparent;
-  color: var(--color-text);
-}
-
-.sing-scroll-bar__step:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-}
-
-.sing-scroll-bar__step:disabled {
-  color: var(--color-muted-mark);
-  cursor: default;
-  opacity: 0.5;
-}
-
-.sing-scroll-bar__play {
-  width: 3.5rem;
-  height: 3.5rem;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.sing-scroll-bar__play:active {
-  transform: scale(0.95);
-}
-
-.sing-scroll-bar__play--active {
-  background: var(--color-accent);
-  color: #1c1917;
-}
-
-.sing-scroll-bar__step:focus-visible,
-.sing-scroll-bar__play:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.sing-scroll-bar__speed {
-  min-width: 1.5rem;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-align: center;
+@media (prefers-reduced-motion: reduce) {
+  .sing-dock {
+    transition: none;
+  }
 }

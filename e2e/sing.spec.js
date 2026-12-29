@@ -70,7 +70,7 @@ test('finds a hymn by number and shows only its lyrics', async ({ page }) => {
   await expect(page.locator('.chord-seg__chord, .song-tags, .key-badge')).toHaveCount(0);
 
   // The size is kept for the next hymn.
-  const lyrics = page.locator('.sing-song');
+  const lyrics = page.locator('.sing-stage');
   await page.getByRole('button', { name: 'Aumentar tamaño de letra' }).click();
   await expect(lyrics).toHaveAttribute('style', /--sing-scale: 1\.1/);
 
@@ -81,10 +81,23 @@ test('finds a hymn by number and shows only its lyrics', async ({ page }) => {
 
   // Automatic scrolling, with its speed.
   await page.getByRole('button', { name: 'Más rápido' }).click();
-  await expect(page.getByRole('group', { name: 'Desplazamiento automático' })).toContainText('4');
+  await expect(page.getByRole('group', { name: 'Desplazamiento automático' })).toContainText('1.3×');
   const play = page.getByRole('button', { name: 'Desplazar la letra automáticamente' });
   await play.click();
   await expect(page.getByRole('button', { name: 'Pausar desplazamiento' })).toHaveAttribute('aria-pressed', 'true');
+
+  // Scrolling by hand pauses it, with a discreet way back.
+  await page.mouse.move(400, 300);
+  await page.mouse.wheel(0, 200);
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Reanudar' }).click();
+  await expect(page.getByRole('button', { name: 'Pausar desplazamiento' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reanudar' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pausar desplazamiento' }).click();
+
+  // Quick jump to a section.
+  await page.getByRole('navigation', { name: 'Ir a una sección' }).getByRole('button', { name: 'Coro' }).click();
+  await expect(page.getByText('Canta mi alma')).toBeInViewport();
 
   // Back to the search as it was.
   await page.getByRole('link', { name: 'Volver a la búsqueda' }).click();
@@ -95,7 +108,7 @@ test('finds a hymn by number and shows only its lyrics', async ({ page }) => {
   await search.fill('');
   await expect(hymns.getByRole('listitem')).toHaveCount(1);
   await hymns.getByRole('link', { name: /Amigo soy de Dios/ }).click();
-  await expect(page.locator('.sing-song')).toHaveAttribute('style', /--sing-scale: 1\.1/);
+  await expect(page.locator('.sing-stage')).toHaveAttribute('style', /--sing-scale: 1\.1/);
 });
 
 test('edits the hymn number of a song', async ({ page }) => {

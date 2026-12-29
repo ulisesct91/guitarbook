@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
@@ -11,9 +11,12 @@ import SongLoadState from '../../songs/components/SongLoadState.jsx';
 import { useSong } from '../../songs/hooks/useSongs.js';
 import { formatHymnReference } from '../../songs/utils/formatHymnReference.js';
 import { formatSongTitle } from '../../songs/utils/formatSongTitle.js';
+import SingDock from '../components/SingDock.jsx';
 import SingLyrics from '../components/SingLyrics.jsx';
-import SingScrollBar from '../components/SingScrollBar.jsx';
+import { useManualScrollPause } from '../hooks/useManualScrollPause.js';
+import { useScrollProgress } from '../hooks/useScrollProgress.js';
 import { SING_THEMES, useSingSettings } from '../services/singSettingsStore.js';
+import { describeSingSections, singSectionId } from '../utils/singSections.js';
 
 const THEME_COLORS = { [SING_THEMES.DARK]: '#0a0a0a', [SING_THEMES.LIGHT]: '#f6f3ea' };
 
@@ -45,75 +48,124 @@ export default function SingSongPage() {
   );
 }
 
+/** Where the reading line sits, as a share of the screen height (as in sing.css --focus-y). */
+const FOCUS_LINE = 0.38;
+
 function SingSong({ song }) {
   const location = useLocation();
   const fullscreen = useFullscreen();
   const { fontSize, setFontSize, scrollSpeed, changeScrollSpeed, theme, toggleTheme } = useSingSettings();
+  const sections = useMemo(() => describeSingSections(song.sections), [song.sections]);
   const [scrolling, setScrolling] = useState(false);
+  // Scrolling by hand pauses the automatic scrolling until Reanudar or play.
+  const [pausedByHand, setPausedByHand] = useState(false);
+  const progressRef = useRef(null);
+  useScrollProgress(progressRef);
+
+  const startStop = (value) => {
+    setScrolling(value);
+    setPausedByHand(false);
+  };
   useAutoScroll({
     active: scrolling,
     pixelsPerSecond: scrollPixelsPerSecond(scrollSpeed, fontSize),
     getScroller: () => document.scrollingElement,
-    onEnd: () => setScrolling(false),
+    onEnd: () => startStop(false),
   });
+  useManualScrollPause({
+    active: scrolling,
+    onManualScroll: () => {
+      setScrolling(false);
+      setPausedByHand(true);
+    },
+  });
+
+  // The first line of the section goes to the reading line.
+  const jumpTo = (sectionId) => {
+    const line = document.getElementById(singSectionId(sectionId))?.querySelector('.sing-lyrics__line');
+    if (!line) return;
+    const top = line.getBoundingClientRect().top + window.scrollY - window.innerHeight * FOCUS_LINE;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // A smooth jump would fight the automatic scrolling frame by frame.
+    window.scrollTo({ top, behavior: scrolling || reduceMotion ? 'auto' : 'smooth' });
+  };
+
   // Back to the search as it was (text and hymnal).
   const backTo = `/cantar${location.state?.search ? `?${location.state.search}` : ''}`;
   const reference = formatHymnReference(song);
   const dark = theme === SING_THEMES.DARK;
+  const hasLyrics = sections.length > 0;
 
   return (
-    <>
+    <div className="sing-stage" style={{ '--sing-scale': fontSize / 100 }}>
+      <div className="sing-progress" ref={progressRef} aria-hidden="true" />
+
       <header className="sing-song-bar">
         <Link to={backTo} className="icon-button" aria-label="Volver a la búsqueda">
           <Icon name="back" />
         </Link>
         <span className="sing-song-bar__spacer" />
         <TextSizeControl
+          showSigns
+          className="sing-song-bar__size"
           fontSize={fontSize}
           onChange={(update) => setFontSize(update({ font_size: fontSize }).font_size)}
         />
         <button
           type="button"
-          className="icon-button"
+          className="sing-song-bar__button"
           aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          data-tooltip={dark ? 'Modo claro' : 'Modo oscuro'}
           onClick={toggleTheme}
         >
-          <Icon name={dark ? 'sun' : 'moon'} />
+          <Icon name={dark ? 'sun' : 'moon'} size={20} />
+          <span className="sing-song-bar__text" aria-hidden="true">
+            {dark ? 'Claro' : 'Oscuro'}
+          </span>
         </button>
         {fullscreen.supported && (
           <button
             type="button"
-            className="icon-button"
+            className="sing-song-bar__button"
             aria-label={fullscreen.active ? 'Salir de pantalla completa' : 'Pantalla completa'}
             aria-pressed={fullscreen.active}
             onClick={fullscreen.toggle}
           >
-            <Icon name={fullscreen.active ? 'shrink' : 'expand'} />
+            <Icon name={fullscreen.active ? 'shrink' : 'expand'} size={20} />
+            <span className="sing-song-bar__text" aria-hidden="true">
+              {fullscreen.active ? 'Salir' : 'Pantalla completa'}
+            </span>
           </button>
         )}
       </header>
 
-      <main className="sing-song" style={{ '--sing-scale': fontSize / 100 }}>
+      <main className={`sing-song ${hasLyrics ? 'sing-song--prompter' : ''}`}>
         <header className="sing-song__header">
           {reference && <p className="sing-song__reference">{reference}</p>}
           <h1 className="sing-song__title">{formatSongTitle(song.title)}</h1>
         </header>
-        {song.sections.length === 0 ? (
-          <StatusMessage title="Sin letra todavía">Pega la letra desde el modo Guitarra.</StatusMessage>
+        {hasLyrics ? (
+          <SingLyrics sections={sections} />
         ) : (
-          <SingLyrics sections={song.sections} />
+          <StatusMessage title="Sin letra todavía">Pega la letra desde el modo Guitarra.</StatusMessage>
         )}
       </main>
 
-      {song.sections.length > 0 && (
-        <SingScrollBar
-          scrolling={scrolling}
-          onToggle={() => setScrolling((value) => !value)}
-          speed={scrollSpeed}
-          onChangeSpeed={changeScrollSpeed}
-        />
+      {hasLyrics && (
+        <>
+          <div className="sing-focus" aria-hidden="true" />
+          <div className="sing-fade sing-fade--top" aria-hidden="true" />
+          <SingDock
+            sections={sections}
+            onJump={jumpTo}
+            scrolling={scrolling}
+            onToggle={() => startStop(!scrolling)}
+            speed={scrollSpeed}
+            onChangeSpeed={changeScrollSpeed}
+            pausedByHand={pausedByHand}
+            onResume={() => startStop(true)}
+          />
+        </>
       )}
-    </>
+    </div>
   );
 }

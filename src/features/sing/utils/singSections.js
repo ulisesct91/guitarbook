@@ -1,0 +1,46 @@
+import { getSectionLabel } from '../../songs/components/songLabels.js';
+import { SECTION_TYPES } from '../../songs/services/songModel.js';
+import { SCROLL_SPEED } from '../../practice/utils/practiceSettings.js';
+
+const TRAILING_NUMBER = /^(.*\S)\s+(\d+)$/;
+
+/**
+ * The sections to show in sing mode (only those with words), each with its
+ * label and, apart, its number ("Estrofa" + "2"), so the number can be shown
+ * as a quiet badge. Unnamed verses are numbered in order when there are
+ * several and none was numbered by hand.
+ */
+export function describeSingSections(sections) {
+  const visible = sections
+    .map((section) => ({ section, lines: section.lines.filter((line) => line.lyrics.trim() !== '') }))
+    .filter(({ lines }) => lines.length > 0);
+
+  const isUnnamedVerse = ({ section }) => section.type === SECTION_TYPES.VERSE && !section.name;
+  const hasNumberedNames = visible.some(({ section }) => section.name && TRAILING_NUMBER.test(section.name.trim()));
+  const numberVerses = !hasNumberedNames && visible.filter(isUnnamedVerse).length > 1;
+  let verseNumber = 0;
+
+  return visible.map((item) => {
+    const { section, lines } = item;
+    const base = { id: section.id, lines };
+    if (section.name) {
+      const match = TRAILING_NUMBER.exec(section.name.trim());
+      return match ? { ...base, label: match[1], number: match[2] } : { ...base, label: section.name, number: null };
+    }
+    if (numberVerses && isUnnamedVerse(item)) {
+      verseNumber += 1;
+      return { ...base, label: getSectionLabel(section), number: String(verseNumber) };
+    }
+    return { ...base, label: getSectionLabel(section), number: null };
+  });
+}
+
+/** The scroll speed as a multiple of the default one: level 3 is 1.0×. */
+export function formatScrollSpeed(level) {
+  return `${(level / SCROLL_SPEED.DEFAULT).toFixed(1)}×`;
+}
+
+/** The DOM id of a section in sing mode, to jump to it. */
+export function singSectionId(sectionId) {
+  return `sing-section-${sectionId}`;
+}
