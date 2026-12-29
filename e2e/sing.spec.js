@@ -119,3 +119,49 @@ test('edits the hymn number of a song', async ({ page }) => {
   await page.getByRole('link', { name: 'Ver canción' }).click();
   await expect(page.getByText('Himnos juveniles · 21')).toBeVisible();
 });
+
+/** The line whose first row is on the reading bar, or null (gliding, or nothing there). */
+function lineOnBar() {
+  const bar = document.querySelector('.sing-focus').getBoundingClientRect();
+  const lines = [...document.querySelectorAll('.sing-lyrics__line')];
+  return lines.find((line) => Math.abs(line.getBoundingClientRect().top - bar.top) < 2)?.textContent ?? null;
+}
+
+test('the reading bar starts on the first line and stops only on sung lines', async ({ page }) => {
+  await createHymn(page, {
+    title: 'Abre los cielos',
+    lyrics: '[Estrofa]\nPrimera línea\nSegunda línea\n\n[Coro]\nCORO\nTercera línea\nCuarta línea',
+  });
+  await page.goto('/cantar');
+  await page.getByRole('link', { name: /Abre los cielos/ }).click();
+  await expect(page.getByRole('heading', { name: 'Coro' })).toBeVisible();
+  // On the bar before playing, also with other text sizes.
+  await expect.poll(() => page.evaluate(lineOnBar)).toBe('Primera línea');
+  await page.getByRole('button', { name: 'Reducir tamaño de letra' }).click();
+  await expect.poll(() => page.evaluate(lineOnBar)).toBe('Primera línea');
+
+  const faster = page.getByRole('button', { name: 'Más rápido' });
+  while (await faster.isEnabled()) await faster.click();
+  await page.evaluate(`
+    window.visited = [];
+    window.watchBar = setInterval(() => {
+      const line = (${lineOnBar})();
+      if (line && window.visited.at(-1) !== line) window.visited.push(line);
+    }, 30);
+  `);
+  const play = page.getByRole('button', { name: 'Desplazar la letra automáticamente' });
+  await play.click();
+  await expect(page.getByRole('button', { name: 'Pausar desplazamiento' })).toBeVisible();
+  // It stops by itself after the last line.
+  await expect(play).toBeVisible({ timeout: 15_000 });
+  // "CORO" may be crossed while gliding, but the bar never stays on it.
+  const visited = await page.evaluate(() => window.visited);
+  expect(visited.filter((line) => line !== 'CORO')).toEqual(['Primera línea', 'Segunda línea', 'Tercera línea', 'Cuarta línea']);
+  expect(await page.evaluate(lineOnBar)).toBe('Cuarta línea');
+
+  // Playing again starts over; a jump goes on from the chosen section.
+  await play.click();
+  await expect.poll(() => page.evaluate(lineOnBar)).toBe('Primera línea');
+  await page.getByRole('navigation', { name: 'Ir a una sección' }).getByRole('button', { name: 'Coro' }).click();
+  await expect.poll(() => page.evaluate(lineOnBar)).toBe('Tercera línea');
+});

@@ -3,16 +3,15 @@ import { Link, useLocation, useParams } from 'react-router';
 import Icon from '../../../components/ui/Icon.jsx';
 import StatusMessage from '../../../components/ui/StatusMessage.jsx';
 import TextSizeControl from '../../practice/components/TextSizeControl.jsx';
-import { useAutoScroll } from '../../practice/hooks/useAutoScroll.js';
 import { useFullscreen } from '../../practice/hooks/useFullscreen.js';
 import { useWakeLock } from '../../practice/hooks/useWakeLock.js';
-import { scrollPixelsPerSecond } from '../../practice/utils/practiceSettings.js';
 import SongLoadState from '../../songs/components/SongLoadState.jsx';
 import { useSong } from '../../songs/hooks/useSongs.js';
 import { formatHymnReference } from '../../songs/utils/formatHymnReference.js';
 import { formatSongTitle } from '../../songs/utils/formatSongTitle.js';
 import SingDock from '../components/SingDock.jsx';
 import SingLyrics from '../components/SingLyrics.jsx';
+import { useLineScroll } from '../hooks/useLineScroll.js';
 import { useManualScrollPause } from '../hooks/useManualScrollPause.js';
 import { useScrollProgress } from '../hooks/useScrollProgress.js';
 import { SING_THEMES, useSingSettings } from '../services/singSettingsStore.js';
@@ -48,9 +47,6 @@ export default function SingSongPage() {
   );
 }
 
-/** Where the reading line sits, as a share of the screen height (as in sing.css --focus-y). */
-const FOCUS_LINE = 0.38;
-
 function SingSong({ song }) {
   const location = useLocation();
   const fullscreen = useFullscreen();
@@ -60,16 +56,19 @@ function SingSong({ song }) {
   // Scrolling by hand pauses the automatic scrolling until Reanudar or play.
   const [pausedByHand, setPausedByHand] = useState(false);
   const progressRef = useRef(null);
+  const lyricsRef = useRef(null);
+  const barRef = useRef(null);
   useScrollProgress(progressRef);
 
   const startStop = (value) => {
     setScrolling(value);
     setPausedByHand(false);
   };
-  useAutoScroll({
+  const restartScroll = useLineScroll({
     active: scrolling,
-    pixelsPerSecond: scrollPixelsPerSecond(scrollSpeed, fontSize),
-    getScroller: () => document.scrollingElement,
+    speed: scrollSpeed,
+    lyricsRef,
+    barRef,
     onEnd: () => startStop(false),
   });
   useManualScrollPause({
@@ -80,14 +79,16 @@ function SingSong({ song }) {
     },
   });
 
-  // The first line of the section goes to the reading line.
+  // The first sung line of the section goes to the reading bar.
   const jumpTo = (sectionId) => {
-    const line = document.getElementById(singSectionId(sectionId))?.querySelector('.sing-lyrics__line');
+    const section = document.getElementById(singSectionId(sectionId));
+    const line = section?.querySelector('.sing-lyrics__line:not([data-cue])') ?? section?.querySelector('.sing-lyrics__line');
     if (!line) return;
-    const top = line.getBoundingClientRect().top + window.scrollY - window.innerHeight * FOCUS_LINE;
+    const top = line.getBoundingClientRect().top + window.scrollY - barRef.current.getBoundingClientRect().top;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // A smooth jump would fight the automatic scrolling frame by frame.
-    window.scrollTo({ top, behavior: scrolling || reduceMotion ? 'auto' : 'smooth' });
+    // A smooth jump would fight the automatic scrolling, which goes on from the new place.
+    window.scrollTo({ top, behavior: scrolling || reduceMotion ? 'instant' : 'smooth' });
+    restartScroll();
   };
 
   // Back to the search as it was (text and hymnal).
@@ -100,59 +101,63 @@ function SingSong({ song }) {
     <div className="sing-stage" style={{ '--sing-scale': fontSize / 100 }}>
       <div className="sing-progress" ref={progressRef} aria-hidden="true" />
 
-      <header className="sing-song-bar">
-        <Link to={backTo} className="icon-button" aria-label="Volver a la búsqueda">
-          <Icon name="back" />
-        </Link>
-        <span className="sing-song-bar__spacer" />
-        <TextSizeControl
-          showSigns
-          className="sing-song-bar__size"
-          fontSize={fontSize}
-          onChange={(update) => setFontSize(update({ font_size: fontSize }).font_size)}
-        />
-        <button
-          type="button"
-          className="sing-song-bar__button"
-          aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          onClick={toggleTheme}
-        >
-          <Icon name={dark ? 'sun' : 'moon'} size={20} />
-          <span className="sing-song-bar__text" aria-hidden="true">
-            {dark ? 'Claro' : 'Oscuro'}
-          </span>
-        </button>
-        {fullscreen.supported && (
-          <button
-            type="button"
-            className="sing-song-bar__button"
-            aria-label={fullscreen.active ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            aria-pressed={fullscreen.active}
-            onClick={fullscreen.toggle}
-          >
-            <Icon name={fullscreen.active ? 'shrink' : 'expand'} size={20} />
-            <span className="sing-song-bar__text" aria-hidden="true">
-              {fullscreen.active ? 'Salir' : 'Pantalla completa'}
-            </span>
-          </button>
-        )}
-      </header>
+      <main>
+        <div className={hasLyrics ? 'sing-intro' : undefined}>
+          <header className="sing-song-bar">
+            <Link to={backTo} className="icon-button" aria-label="Volver a la búsqueda">
+              <Icon name="back" />
+            </Link>
+            <span className="sing-song-bar__spacer" />
+            <TextSizeControl
+              showSigns
+              className="sing-song-bar__size"
+              fontSize={fontSize}
+              onChange={(update) => setFontSize(update({ font_size: fontSize }).font_size)}
+            />
+            <button
+              type="button"
+              className="sing-song-bar__button"
+              aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              onClick={toggleTheme}
+            >
+              <Icon name={dark ? 'sun' : 'moon'} size={20} />
+              <span className="sing-song-bar__text" aria-hidden="true">
+                {dark ? 'Claro' : 'Oscuro'}
+              </span>
+            </button>
+            {fullscreen.supported && (
+              <button
+                type="button"
+                className="sing-song-bar__button"
+                aria-label={fullscreen.active ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                aria-pressed={fullscreen.active}
+                onClick={fullscreen.toggle}
+              >
+                <Icon name={fullscreen.active ? 'shrink' : 'expand'} size={20} />
+                <span className="sing-song-bar__text" aria-hidden="true">
+                  {fullscreen.active ? 'Salir' : 'Pantalla completa'}
+                </span>
+              </button>
+            )}
+          </header>
 
-      <main className={`sing-song ${hasLyrics ? 'sing-song--prompter' : ''}`}>
-        <header className="sing-song__header">
-          {reference && <p className="sing-song__reference">{reference}</p>}
-          <h1 className="sing-song__title">{formatSongTitle(song.title)}</h1>
-        </header>
-        {hasLyrics ? (
-          <SingLyrics sections={sections} />
-        ) : (
-          <StatusMessage title="Sin letra todavía">Pega la letra desde el modo Guitarra.</StatusMessage>
-        )}
+          <header className="sing-song__header">
+            {reference && <p className="sing-song__reference">{reference}</p>}
+            <h1 className="sing-song__title">{formatSongTitle(song.title)}</h1>
+          </header>
+        </div>
+        <div className={`sing-song ${hasLyrics ? 'sing-song--prompter' : ''}`}>
+          {hasLyrics ? (
+            <SingLyrics sections={sections} ref={lyricsRef} />
+          ) : (
+            <StatusMessage title="Sin letra todavía">Pega la letra desde el modo Guitarra.</StatusMessage>
+          )}
+        </div>
       </main>
 
       {hasLyrics && (
         <>
-          <div className="sing-focus" aria-hidden="true" />
+          <div className="sing-focus" ref={barRef} aria-hidden="true" />
           <div className="sing-fade sing-fade--top" aria-hidden="true" />
           <SingDock
             sections={sections}

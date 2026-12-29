@@ -288,6 +288,7 @@
 }
 
 .sing-page--song .sing-song-bar {
+  width: 100%;
   position: relative;
   z-index: 25;
   flex-wrap: wrap;
@@ -355,11 +356,16 @@
   }
 }
 
+/* The controls and the title fill the space above the reading bar, so the
+   first line starts right on it. */
+.sing-intro {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--focus-y);
+}
+
 .sing-song {
-  /* The header widens with the text size so a title still fits on one row. */
-  max-width: max(60rem, calc(var(--sing-size) * 24));
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-5) calc(var(--space-16) + env(safe-area-inset-bottom));
+  padding: 0 var(--space-5) calc(var(--space-16) + env(safe-area-inset-bottom));
   text-align: center;
 }
 
@@ -369,7 +375,14 @@
 }
 
 .sing-song__header {
-  margin-bottom: calc(var(--sing-size) * 1.2);
+  box-sizing: border-box;
+  /* Widens with the text size so a title still fits on one row. */
+  width: 100%;
+  max-width: max(60rem, calc(var(--sing-size) * 24));
+  margin: auto;
+  /* Room below for the name of the first section. */
+  padding: var(--space-4) var(--space-5) calc(var(--sing-size) * 1.2);
+  text-align: center;
 }
 
 .sing-song__reference {
@@ -400,10 +413,16 @@
 }
 
 .sing-lyrics__section {
-  margin-bottom: max(3rem, 1.4em);
+  position: relative;
+  margin-bottom: max(3rem, 1.8em);
 }
 
+/* In the gap above the section, without a row of its own among the words. */
 .sing-lyrics__label {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -439,8 +458,8 @@
   overflow-wrap: anywhere;
 }
 
-/* Reading line: a faint band one line tall at --focus-y. The first line of a
-   section lands on it when jumping there. */
+/* Reading bar: a faint band one row tall at --focus-y. The automatic
+   scrolling brings each row of words to it (useLineScroll). */
 .sing-focus {
   position: fixed;
   top: var(--focus-y);
