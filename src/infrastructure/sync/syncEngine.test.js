@@ -630,3 +630,40 @@ describe('safeguards', () => {
     expect(await laptop.db.sync_state.get('songs_retry_ids')).toMatchObject({ value: [] });
   });
 });
+
+describe('songs saved before tags and hymn numbers existed', () => {
+  const LATER_FIELDS = ['tag_ids', 'hymnal', 'hymn_number'];
+
+  async function forgetLaterFields(device, songId) {
+    const stored = await device.db.songs.get(songId);
+    await device.db.songs.put(Object.fromEntries(Object.entries(stored).filter(([field]) => !LATER_FIELDS.includes(field))));
+  }
+
+  it('uploads them, both new and edited or deleted later', async () => {
+    const song = await phone.songs.createSong({ title: 'Antigua', sections: SECTIONS });
+    await forgetLaterFields(phone, song.id);
+    expect(await phone.sync()).toMatchObject({ pushed: 1, errors: [] });
+
+    await phone.songs.deleteSong(song.id);
+    expect(await phone.sync()).toMatchObject({ pushed: 1, errors: [] });
+    await laptop.sync();
+    expect(await laptop.songs.getSong(song.id, { includeDeleted: true })).toMatchObject({ title: 'Antigua', deleted_at: expect.any(String) });
+  });
+
+  it('keeps the tags and hymn number the cloud already has', async () => {
+    const tag = await phone.tags.createTag('Domingo');
+    const song = await phone.songs.createSong({ title: 'Himno', tag_ids: [tag.id], hymnal: 'Himnario', hymn_number: 7 });
+    await phone.sync();
+    await forgetLaterFields(phone, song.id);
+    await phone.songs.updateSongMetadata(song.id, { title: 'Himno editado' });
+    expect(await phone.sync()).toMatchObject({ pushed: 1, errors: [] });
+
+    await laptop.sync();
+    expect(await laptop.songs.getSong(song.id)).toMatchObject({
+      title: 'Himno editado',
+      tag_ids: [tag.id],
+      hymnal: 'Himnario',
+      hymn_number: 7,
+    });
+  });
+});

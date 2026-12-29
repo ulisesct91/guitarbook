@@ -39,6 +39,15 @@ function pick(object, fields) {
   return Object.fromEntries(fields.map((field) => [field, object[field] ?? null]));
 }
 
+/**
+ * The song as sent to the cloud. Songs stored before a field existed (tags,
+ * hymn numbers) lack it: it is left out, so the server keeps its own value. A
+ * null would erase it, and is not even accepted as a tag list.
+ */
+function toRemoteSong(song) {
+  return Object.fromEntries(['id', ...SONG_FIELDS].filter((field) => song[field] !== undefined).map((field) => [field, song[field]]));
+}
+
 function plainSections(sections) {
   return sections.map((section) => ({
     id: section.id,
@@ -215,7 +224,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
     const song = await songStore.getSong(record.id, { includeDeleted: true });
     if (!song) return 'skipped';
     const result = await remote.pushSong(
-      { id: song.id, ...pick(song, SONG_FIELDS) },
+      toRemoteSong(song),
       plainSections(song.sections),
       record.synced_version ?? null,
     );
