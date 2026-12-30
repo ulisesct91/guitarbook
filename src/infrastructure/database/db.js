@@ -7,6 +7,8 @@ export const SYNC_STATUS = Object.freeze({
   SYNCED: 'synced',
   /** Changed both here and on another device; waiting for the user's decision. */
   CONFLICT: 'conflict',
+  /** Came with the app and was never edited: nothing to upload. */
+  BUNDLED: 'bundled',
 });
 
 /**

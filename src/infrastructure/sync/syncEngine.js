@@ -1,4 +1,5 @@
 import { SYNC_STATUS } from '../database/db.js';
+import { createBundledSongSync } from './bundledSongSync.js';
 import { createPlaylistSync } from './playlistSync.js';
 import { createSongFieldRepair } from './songFieldRepair.js';
 import { createTagSync } from './tagSync.js';
@@ -78,6 +79,11 @@ function fingerprint(song, sections) {
     deleted: Boolean(song.deleted_at),
     sections: plainSections(sections),
   });
+}
+
+/** No local changes: the cloud copy can replace it. */
+function isUntouched(song) {
+  return song.sync_status === SYNC_STATUS.SYNCED || song.sync_status === SYNC_STATUS.BUNDLED;
 }
 
 function shiftTimestamp(iso, ms) {
@@ -160,7 +166,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
 
     if (remoteSong.purged_at) {
       if (!local) return;
-      const hasLocalWork = local.sync_status !== SYNC_STATUS.SYNCED && !local.purged_at;
+      const hasLocalWork = !isUntouched(local) && !local.purged_at;
       if (hasLocalWork) await rescueAsNewSong(local);
       else await songStore.removeSongLocally(local.id);
       await db.sync_conflicts.delete(local.id);
@@ -172,7 +178,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
       return;
     }
     if (remoteSong.version <= (local.synced_version ?? 0)) return;
-    if (local.sync_status === SYNC_STATUS.SYNCED) {
+    if (isUntouched(local)) {
       await storeRemoteOver(local, item);
       return;
     }
@@ -256,9 +262,13 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
     }
   }
 
-  async function push(summary, errors) {
+  /** `attempted` collects the ids tried in this round, so a second pass does not repeat them. */
+  async function pushSongs(summary, errors, attempted) {
     const pending = await db.songs.where('sync_status').equals(SYNC_STATUS.PENDING).toArray();
     for (const record of pending) {
+      // Its id may belong to another account until the bundled songs are adopted.
+      if (record.bundled || attempted.has(record.id)) continue;
+      attempted.add(record.id);
       try {
         const status = await pushSong(record);
         if (status === 'ok') summary.pushed += 1;
@@ -270,7 +280,6 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
         errors.push({ songId: record.id, error });
       }
     }
-    await pushPreferences(summary, errors);
   }
 
   async function applyPulledSong(item, summary) {
@@ -348,6 +357,7 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
 
   const playlistSync = createPlaylistSync({ db, playlistStore, remote, getState, setState, now });
   const tagSync = createTagSync({ db, tagStore, remote, getState, setState, now });
+  const bundledSongSync = createBundledSongSync({ db, songStore, playlistStore });
   const songFieldRepair = createSongFieldRepair({ db, songStore, remote, getState, setState });
 
   /**
@@ -375,8 +385,14 @@ export function createSyncEngine({ db, songStore, playlistStore, tagStore, remot
     };
     const errors = [];
     summary.repaired = await songFieldRepair.run();
-    await push(summary, errors);
+    const attempted = new Set();
+    await pushSongs(summary, errors, attempted);
     await pullSongs(summary, errors);
+    await bundledSongSync.adopt(userId, (await getState(SONG_RETRY_KEY)) ?? []);
+    await bundledSongSync.queueReferenced();
+    // Bundled songs edited or used here can be uploaded now that their ids are settled.
+    await pushSongs(summary, errors, attempted);
+    await pushPreferences(summary, errors);
     await pullPreferences();
     await playlistSync.push(summary, errors);
     await playlistSync.pull(summary);

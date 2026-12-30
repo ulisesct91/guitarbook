@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 const LYRICS = '[Estrofa]\nHola mundo cruel\nOtra linea mas\n\n[Coro]\nLa la la';
 

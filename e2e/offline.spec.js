@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test('works without a connection once installed', async ({ page, context }) => {
   await page.goto('/');

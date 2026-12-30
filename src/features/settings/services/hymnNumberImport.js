@@ -1,17 +1,13 @@
 import { getDatabase } from '../../../infrastructure/database/db.js';
 import { getSongService } from '../../songs/services/songService.js';
-import { assignHymnKeys, hymnNumbering, stableIdFromSha1Hex } from '../../songs/services/hymnalImport.js';
+import { stableIdFromText } from '../../../utils/stableId.js';
+import { assignHymnKeys, hymnNumbering } from '../../songs/services/hymnalImport.js';
 
 export class InvalidHymnListError extends Error {
   constructor(detail) {
     super(`Invalid hymn list: ${detail}`);
     this.name = 'InvalidHymnListError';
   }
-}
-
-async function sha1Hex(text) {
-  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /** Parses a hymn list file ([{ archivo, title, number, lyrics }]). */
@@ -43,7 +39,7 @@ export function parseHymnList(text) {
 export function createHymnNumberImport({ db = getDatabase(), songService = getSongService() } = {}) {
   async function fillHymnNumbers(hymns) {
     const { entries } = assignHymnKeys(hymns);
-    const ids = await Promise.all(entries.map(async ({ key }) => stableIdFromSha1Hex(await sha1Hex(key))));
+    const ids = await Promise.all(entries.map(({ key }) => stableIdFromText(key)));
     const songs = await db.songs.bulkGet(ids);
     const summary = { filled: 0, alreadySet: 0, notFound: 0 };
 

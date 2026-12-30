@@ -218,7 +218,8 @@ export function createBackupService({
     const result = { added: [], unchanged: [], conflicts: [] };
     for (const incoming of backup.songs) {
       const local = await songService.getSong(incoming.id, { includeDeleted: true });
-      if (!local) result.added.push(incoming);
+      // An untouched song that came with the app holds no user data: the backup's copy replaces it.
+      if (!local || local.sync_status === SYNC_STATUS.BUNDLED) result.added.push(incoming);
       else if (songFingerprint(local) === songFingerprint(incoming)) result.unchanged.push(incoming);
       else result.conflicts.push({ local, incoming });
     }

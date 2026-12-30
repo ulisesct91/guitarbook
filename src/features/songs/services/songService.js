@@ -236,6 +236,41 @@ export function createSongService({
   }
 
   /**
+   * Adds the songs that come with the app, skipping every id already stored
+   * (trash included). `bundled` stays on the record while its id is still the
+   * one shared by all users; see infrastructure/sync/bundledSongSync.js.
+   */
+  async function addBundledSongs(songs, timestamp) {
+    return inWriteTransaction(async () => {
+      const stored = await db.songs.bulkGet(songs.map((song) => song.id));
+      const missing = songs.filter((_, index) => !stored[index]);
+      const rows = { songs: [], sections: [], lines: [] };
+      for (const { id, sections, ...fields } of missing) {
+        rows.songs.push({
+          id,
+          user_id: null,
+          ...normalizeSongMetadata(fields),
+          version: 1,
+          created_at: timestamp,
+          updated_at: timestamp,
+          deleted_at: null,
+          synced_version: null,
+          purged_at: null,
+          bundled: true,
+          sync_status: SYNC_STATUS.BUNDLED,
+        });
+        const content = toRows(id, normalizeSongContent(sections, createId));
+        rows.sections.push(...content.sections);
+        rows.lines.push(...content.lines);
+      }
+      await db.songs.bulkAdd(rows.songs);
+      await db.song_sections.bulkAdd(rows.sections);
+      await db.song_lines.bulkAdd(rows.lines);
+      return missing.length;
+    });
+  }
+
+  /**
    * Stores a copy of a song under new ids (song, sections, lines, chords), as
    * a new song that has never been synced. Returns the new song's id.
    */
@@ -336,6 +371,7 @@ export function createSongService({
     restoreSong,
     purgeSong,
     writeSongAggregate,
+    addBundledSongs,
     copySongAggregate,
     removeSongLocally,
   };

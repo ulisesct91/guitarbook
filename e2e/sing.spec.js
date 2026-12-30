@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 async function createHymn(page, { title, hymnal, number, lyrics, chord }) {
   await page.goto('/songs/new');

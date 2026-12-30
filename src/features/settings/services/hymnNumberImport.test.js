@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../../../infrastructure/database/db.js';
 import { createSongService } from '../../songs/services/songService.js';
-import { assignHymnKeys, stableIdFromSha1Hex } from '../../songs/services/hymnalImport.js';
+import { assignHymnKeys } from '../../songs/services/hymnalImport.js';
+import { stableIdFromSha1Hex } from '../../../utils/stableId.js';
 import { createHymnNumberImport, InvalidHymnListError, parseHymnList } from './hymnNumberImport.js';
 
 const HYMNS = [

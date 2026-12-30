@@ -18,12 +18,6 @@ export function hymnalNameFromFile(fileName) {
   return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
 }
 
-/** Stable UUID (version 5 layout) from the hex SHA-1 of a text key. */
-export function stableIdFromSha1Hex(hex) {
-  const variant = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
-
 /**
  * The text key of each hymn in a list ([{ archivo, title, number, lyrics }]),
  * in list order. A repeated key gets "#2", "#3"...; an empty repeat of a hymn

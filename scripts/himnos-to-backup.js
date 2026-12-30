@@ -15,8 +15,8 @@ import {
   assignHymnKeys,
   cleanHymnTitle,
   hymnNumbering,
-  stableIdFromSha1Hex,
 } from '../src/features/songs/services/hymnalImport.js';
+import { stableIdFromSha1Hex } from '../src/utils/stableId.js';
 
 const [input = 'himnos.json', output = 'himnos-backup.json', category = 'Alabanza'] = process.argv.slice(2);
 

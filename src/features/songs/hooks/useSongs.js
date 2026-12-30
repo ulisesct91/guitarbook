@@ -1,11 +1,16 @@
 import { useMemo } from 'react';
-import { useObservable } from '../../../hooks/useObservable.js';
+import { LOAD_STATUS, useObservable } from '../../../hooks/useObservable.js';
+import { useBundledSongsStore } from '../../../store/bundledSongsStore.js';
 import { buildLyricsIndex } from '../services/songFilters.js';
 import { getSongService } from '../services/songService.js';
 
 export function useSongList() {
   const observable = useMemo(() => getSongService().observeSongList(), []);
-  return useObservable(observable);
+  const installing = useBundledSongsStore((state) => state.installing);
+  const result = useObservable(observable);
+  // On the first start the list is empty only until the bundled songs arrive.
+  if (installing && result.data?.length === 0) return { status: LOAD_STATUS.LOADING, data: undefined, error: null };
+  return result;
 }
 
 export function useSong(id) {

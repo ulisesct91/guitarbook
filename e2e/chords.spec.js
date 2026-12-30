@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test('chord library shows validated voicings and alternatives', async ({ page }) => {
   await page.goto('/chords');

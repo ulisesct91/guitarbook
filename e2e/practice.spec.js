@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 async function createSongWithChords(page, { key = 'G', lyrics, chords }) {
   await page.goto('/songs/new');
